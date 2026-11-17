@@ -293,7 +293,8 @@ Lo necesario para venderlo a varias empresas.
 - **Motor nuevo sin PowerShell**, que funcione como **servicio de Windows** (para que un empleado no pueda cerrarlo) y también en Linux.
 
 ### Además de las fases: mejoras ya planeadas
-- **Muchas más herramientas.** La meta es llegar a unas **100 herramientas**. A las que ya existen se irán sumando nuevas opciones en cada versión.
+- **Muchas más herramientas.** La meta es pasar de **100 herramientas** (la lista completa está más abajo).
+- **Agentes para Windows y Linux** que mandan todo a la consola central. A las que ya existen se irán sumando nuevas opciones en cada versión.
 - **Más opciones en las herramientas actuales:** más ajustes, más revisiones y más detalle en cada resultado.
 - **Diseño nuevo.** Se va a cambiar el diseño de toda la interfaz para que sea más clara, más ordenada y más fácil de usar, también en pantallas pequeñas.
 - **Mapa 3D de la red rehecho.** Hoy tiene varias fallas:
@@ -302,6 +303,21 @@ Lo necesario para venderlo a varias empresas.
   - muestra demasiado al propio PC y poco el resto de la red.
 
   Va a tener su **propia pantalla dedicada**, en grande, para ver y recorrer la red con comodidad.
+
+---
+
+## Agente para Windows
+
+Hoy cada PC con Windows usa Centinela completo, con su interfaz. Para empresas con muchas computadoras está planeado también un **agente para Windows**: un programa liviano, sin pantalla, que se instala en cada PC de los empleados.
+
+- Funciona como **servicio de Windows**: arranca solo con el equipo y un empleado sin permisos no puede cerrarlo.
+- Usa el mismo motor de detección y las mismas reglas que Centinela.
+- Cada pocos minutos manda su resumen a la **consola central**: incidentes, chequeo de Windows, cumplimiento de la política, programas desactualizados e inventario de software.
+- Recibe órdenes desde la consola central: revisar ahora, actualizar reglas, aislar el equipo de la red o recoger evidencias para un caso.
+- Se instala en muchas computadoras a la vez con un **instalador firmado** (también por directiva de grupo o Intune).
+- Gasta muy poca memoria y procesador, para no molestar al empleado.
+
+Así, el técnico ve todas las computadoras de todas las empresas desde un solo lugar, sin tener que abrir Centinela en cada una.
 
 ---
 
@@ -327,9 +343,9 @@ El motor nuevo sin PowerShell también va a funcionar en Linux como servicio (`s
 
 ---
 
-## Las 100 herramientas
+## Las herramientas (más de 100)
 
-Esta es la lista completa de lo que tendrá Centinela. Algunas ya existen, otras están hechas por dentro y les falta la pantalla, y las demás están planeadas.
+Esta es la lista completa de lo que tendrá Centinela: 130 herramientas. Algunas ya existen, otras están hechas por dentro y les falta la pantalla, y las demás están planeadas.
 
 ✅ ya existe · 🔨 en desarrollo · ⏳ planeada
 
@@ -452,6 +468,50 @@ Esta es la lista completa de lo que tendrá Centinela. Algunas ya existen, otras
 98. ✅ Laboratorio con tienda vulnerable
 99. ⏳ Retos de seguridad por niveles
 100. ⏳ Curso corto de seguridad para empleados
+
+**Agentes**
+101. ⏳ Agente para Windows (servicio, sin pantalla)
+102. ⏳ Instalación masiva del agente (directiva de grupo o Intune)
+103. ⏳ Órdenes a distancia desde la consola central (revisar, aislar, recoger evidencias)
+104. ⏳ Actualización automática de reglas y del agente
+105. ⏳ Agente para servidores Linux
+106. ⏳ Agente para macOS
+
+**Identidad y accesos**
+107. ⏳ Revisión de cuentas de Microsoft 365 sin doble factor
+108. ⏳ Revisión de Active Directory (cuentas viejas, administradores, contraseñas que no vencen)
+109. ⏳ Aviso de inicios de sesión raros (hora, país o equipo nuevo)
+110. ⏳ Revisión de contraseñas filtradas (sin enviar la contraseña)
+111. ⏳ Acceso de emergencia y cuentas compartidas
+
+**Correo**
+112. ⏳ Revisión de reglas de reenvío sospechosas en buzones
+113. ⏳ Detección de correos que imitan al jefe (fraude del CEO)
+114. ⏳ Botón para que los empleados reporten correos raros
+
+**Red**
+115. ⏳ Revisión de la VPN y sus usuarios
+116. ⏳ Detección de dispositivos IoT (cámaras, impresoras, TV) y sus fallas
+117. ⏳ Revisión de la seguridad del Wi-Fi de la oficina (WPA3, red de invitados)
+118. ⏳ Mapa de la red por áreas y separación (VLAN)
+119. ⏳ Prueba de velocidad y cortes de Internet
+
+**Cumplimiento y reportes**
+120. ⏳ Revisión según CIS Controls
+121. ⏳ Revisión según ISO 27001 (controles básicos)
+122. ⏳ Revisión de protección de datos personales
+123. ⏳ Puntaje de seguridad de la empresa en el tiempo
+124. ⏳ Reporte para el dueño en lenguaje simple
+
+**Teléfonos y equipos móviles**
+125. ⏳ Revisión de teléfonos Android conectados por cable
+126. ⏳ Inventario de teléfonos de la empresa
+
+**Inteligencia y automatización**
+127. ⏳ Asistente que explica cada incidente y qué hacer (funcionando en el propio equipo)
+128. ⏳ Resumen diario automático de lo que pasó
+129. ⏳ Detección de comportamiento raro con lo aprendido de cada equipo
+130. ⏳ Playbooks automáticos que se pueden editar
 
 ---
 
