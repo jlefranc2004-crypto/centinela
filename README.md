@@ -345,173 +345,228 @@ El motor nuevo sin PowerShell también va a funcionar en Linux como servicio (`s
 
 ## Las herramientas (más de 100)
 
-Esta es la lista completa de lo que tendrá Centinela: 130 herramientas. Algunas ya existen, otras están hechas por dentro y les falta la pantalla, y las demás están planeadas.
+Esta es la lista completa de lo que tendrá Centinela: **130 herramientas**, ordenadas por área.
 
-✅ ya existe · 🔨 en desarrollo · ⏳ planeada
+| Estado | Qué significa |
+|---|---|
+| ✅ Ya existe | Funciona hoy en Centinela |
+| 🔨 En desarrollo | Hecha por dentro, le falta la pantalla |
+| ⏳ Planeada | Se agregará en las próximas versiones |
 
-**Monitoreo y detección**
-1. ✅ Inicio: estado general del equipo
-2. ✅ Motor de detección en segundo plano
-3. ✅ Motor de respuesta (manual y automática)
-4. ✅ Red 3D (se va a rehacer en su propia pantalla)
-5. ✅ Inventario de equipos de la red
-6. ✅ Redes Wi-Fi cercanas y redes falsas
-7. ✅ Logs y ataques de Windows
-8. ✅ Forense de los últimos días
-9. ✅ Modo sala para un monitor en la pared
-10. ✅ Registro de cierres de Centinela
-11. 🔨 Sirena para incidentes críticos
-12. 🔨 Reglas nuevas: acceso remoto, certificados, minería, proxy, hosts, antivirus
-13. ⏳ Vigilancia de cambios en archivos importantes
-14. ⏳ Vigilancia del registro de Windows (claves de arranque)
-15. ⏳ Detección de equipos nuevos con aviso inmediato
-16. ⏳ Detección de cambios en el router (DNS, puertos, firmware)
+### Monitoreo y detección
 
-**Este equipo**
-17. ✅ Chequeo de Windows (25 revisiones)
-18. ✅ Programas desactualizados
-19. ✅ Procesos y conexiones
-20. ✅ Privacidad: cámara, micrófono, ubicación y extensiones
-21. 🔨 Políticas de la empresa y cumplimiento
-22. ⏳ Endurecimiento de Windows con un clic (y deshacer)
-23. ⏳ Revisión de BitLocker y recuperación de la clave
-24. ⏳ Revisión de cuentas y contraseñas locales
-25. ⏳ Revisión de los programas que arrancan solos
-26. ⏳ Revisión de controladores (drivers) vulnerables
-27. ⏳ Limpieza de datos de navegación y rastros
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 1 | Inicio: estado general del equipo | ✅ Ya existe |
+| 2 | Motor de detección en segundo plano | ✅ Ya existe |
+| 3 | Motor de respuesta (manual y automática) | ✅ Ya existe |
+| 4 | Red 3D (se va a rehacer en su propia pantalla) | ✅ Ya existe |
+| 5 | Inventario de equipos de la red | ✅ Ya existe |
+| 6 | Redes Wi-Fi cercanas y redes falsas | ✅ Ya existe |
+| 7 | Logs y ataques de Windows | ✅ Ya existe |
+| 8 | Forense de los últimos días | ✅ Ya existe |
+| 9 | Modo sala para un monitor en la pared | ✅ Ya existe |
+| 10 | Registro de cierres de Centinela | ✅ Ya existe |
+| 11 | Sirena para incidentes críticos | 🔨 En desarrollo |
+| 12 | Reglas nuevas: acceso remoto, certificados, minería, proxy, hosts, antivirus | 🔨 En desarrollo |
+| 13 | Vigilancia de cambios en archivos importantes | ⏳ Planeada |
+| 14 | Vigilancia del registro de Windows (claves de arranque) | ⏳ Planeada |
+| 15 | Detección de equipos nuevos con aviso inmediato | ⏳ Planeada |
+| 16 | Detección de cambios en el router (DNS, puertos, firmware) | ⏳ Planeada |
 
-**Protección**
-28. 🔨 Firewall de Centinela
-29. 🔨 Escáner de puertos
-30. 🔨 Escáner de vulnerabilidades de la red
-31. ✅ Escáner de bases de datos
-32. 🔨 Trampa de ransomware
-33. 🔨 Copias de seguridad versionadas
-34. 🔨 Escáner de malware de carpetas
-35. ⏳ Control de memorias USB (permitir solo las conocidas)
-36. ⏳ Lista de programas permitidos
-37. ⏳ Bloqueo de sitios peligrosos por DNS
-38. ⏳ Cuarentena con restauración
-39. ⏳ Protección del navegador (extensiones y descargas)
-40. ⏳ Revisión del router y sus contraseñas de fábrica
+### Este equipo
 
-**Investigación**
-41. 🔨 Búsqueda de amenazas
-42. 🔨 Línea de tiempo de incidentes
-43. 🔨 Tráfico en vivo
-44. 🔨 Lector de capturas de Wireshark
-45. 🔨 Analizador de logs
-46. ⏳ Captura de tráfico desde Centinela
-47. ⏳ Mapa de conexiones por país
-48. ⏳ Reputación de IP y dominios (listas públicas gratuitas)
-49. ⏳ Análisis de memoria de un proceso sospechoso
-50. ⏳ Informe forense del equipo
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 17 | Chequeo de Windows (25 revisiones) | ✅ Ya existe |
+| 18 | Programas desactualizados | ✅ Ya existe |
+| 19 | Procesos y conexiones | ✅ Ya existe |
+| 20 | Privacidad: cámara, micrófono, ubicación y extensiones | ✅ Ya existe |
+| 21 | Políticas de la empresa y cumplimiento | 🔨 En desarrollo |
+| 22 | Endurecimiento de Windows con un clic (y deshacer) | ⏳ Planeada |
+| 23 | Revisión de BitLocker y recuperación de la clave | ⏳ Planeada |
+| 24 | Revisión de cuentas y contraseñas locales | ⏳ Planeada |
+| 25 | Revisión de los programas que arrancan solos | ⏳ Planeada |
+| 26 | Revisión de controladores (drivers) vulnerables | ⏳ Planeada |
+| 27 | Limpieza de datos de navegación y rastros | ⏳ Planeada |
 
-**Respuesta y gestión**
-51. 🔨 Casos con responsable
-52. 🔨 Editor de reglas
-53. ⏳ Simulador de phishing
-54. ⏳ Plantillas de respuesta a incidentes paso a paso
-55. ⏳ Avisos por correo o por chat de la empresa
-56. ⏳ Inventario de software de toda la empresa
-57. ⏳ Gestión de parches de toda la empresa
-58. ⏳ Calendario de revisiones y tareas de seguridad
-59. ⏳ Registro de auditoría de quién hizo qué en Centinela
-60. ⏳ Roles por área (soporte, gerencia, auditoría)
+### Protección
 
-**Datos y nube**
-61. ✅ Análisis de respaldos de bases de datos
-62. ✅ Revisión de configuración de nube
-63. ✅ Registros de nube (CloudTrail, Entra ID, Microsoft 365)
-64. ✅ Nube en la sombra
-65. ⏳ Búsqueda de datos personales en carpetas
-66. ⏳ Búsqueda de contraseñas guardadas en archivos
-67. ⏳ Revisión de carpetas compartidas y sus permisos
-68. ⏳ Revisión de OneDrive y SharePoint compartidos
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 28 | Firewall de Centinela | 🔨 En desarrollo |
+| 29 | Escáner de puertos | 🔨 En desarrollo |
+| 30 | Escáner de vulnerabilidades de la red | 🔨 En desarrollo |
+| 31 | Escáner de bases de datos | ✅ Ya existe |
+| 32 | Trampa de ransomware | 🔨 En desarrollo |
+| 33 | Copias de seguridad versionadas | 🔨 En desarrollo |
+| 34 | Escáner de malware de carpetas | 🔨 En desarrollo |
+| 35 | Control de memorias USB (permitir solo las conocidas) | ⏳ Planeada |
+| 36 | Lista de programas permitidos | ⏳ Planeada |
+| 37 | Bloqueo de sitios peligrosos por DNS | ⏳ Planeada |
+| 38 | Cuarentena con restauración | ⏳ Planeada |
+| 39 | Protección del navegador (extensiones y descargas) | ⏳ Planeada |
+| 40 | Revisión del router y sus contraseñas de fábrica | ⏳ Planeada |
 
-**Análisis**
-69. ✅ Análisis de archivos
-70. ✅ Análisis de correos
-71. ✅ URLs y códigos QR
-72. ✅ Apps Android (APK)
-73. ✅ Contenedores (Docker)
-74. ⏳ Análisis de documentos PDF
-75. ⏳ Análisis de macros de Office
-76. ⏳ Análisis de scripts (PowerShell, JavaScript, VBS)
-77. ⏳ Análisis de imágenes de disco (ISO)
-78. ⏳ Análisis de extensiones del navegador
+### Investigación
 
-**Herramientas**
-79. 🔨 Decodificador
-80. 🔨 Verificador de descargas
-81. ⏳ Eliminar metadatos de fotos y documentos
-82. 🔨 Cifrar archivos con contraseña
-83. 🔨 Borrado seguro
-84. 🔨 Bóveda de contraseñas
-85. 🔨 Auditoría de sitio web y dominio
-86. ⏳ Generador de códigos QR seguros
-87. ⏳ Comparador de archivos (huellas)
-88. ⏳ Revisión de certificados SSL
-89. ⏳ Calculadora de redes y subredes
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 41 | Búsqueda de amenazas | 🔨 En desarrollo |
+| 42 | Línea de tiempo de incidentes | 🔨 En desarrollo |
+| 43 | Tráfico en vivo | 🔨 En desarrollo |
+| 44 | Lector de capturas de Wireshark | 🔨 En desarrollo |
+| 45 | Analizador de logs | 🔨 En desarrollo |
+| 46 | Captura de tráfico desde Centinela | ⏳ Planeada |
+| 47 | Mapa de conexiones por país | ⏳ Planeada |
+| 48 | Reputación de IP y dominios (listas públicas gratuitas) | ⏳ Planeada |
+| 49 | Análisis de memoria de un proceso sospechoso | ⏳ Planeada |
+| 50 | Informe forense del equipo | ⏳ Planeada |
 
-**Empresa y varias empresas**
-90. ✅ Panel de la empresa (carpeta compartida)
-91. 🔨 Consola central de varias empresas
-92. ⏳ Agente para Linux
-93. ⏳ Informes mensuales para el cliente
-94. ⏳ Mapa de riesgo de cada empresa
-95. ⏳ Instalador firmado
-96. ⏳ Centinela como servicio de Windows
+### Respuesta y gestión
 
-**Práctica y aprendizaje**
-97. ✅ Identidad: contraseñas, OTP y passkeys
-98. ✅ Laboratorio con tienda vulnerable
-99. ⏳ Retos de seguridad por niveles
-100. ⏳ Curso corto de seguridad para empleados
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 51 | Casos con responsable | 🔨 En desarrollo |
+| 52 | Editor de reglas | 🔨 En desarrollo |
+| 53 | Simulador de phishing | ⏳ Planeada |
+| 54 | Plantillas de respuesta a incidentes paso a paso | ⏳ Planeada |
+| 55 | Avisos por correo o por chat de la empresa | ⏳ Planeada |
+| 56 | Inventario de software de toda la empresa | ⏳ Planeada |
+| 57 | Gestión de parches de toda la empresa | ⏳ Planeada |
+| 58 | Calendario de revisiones y tareas de seguridad | ⏳ Planeada |
+| 59 | Registro de auditoría de quién hizo qué en Centinela | ⏳ Planeada |
+| 60 | Roles por área (soporte, gerencia, auditoría) | ⏳ Planeada |
 
-**Agentes**
-101. ⏳ Agente para Windows (servicio, sin pantalla)
-102. ⏳ Instalación masiva del agente (directiva de grupo o Intune)
-103. ⏳ Órdenes a distancia desde la consola central (revisar, aislar, recoger evidencias)
-104. ⏳ Actualización automática de reglas y del agente
-105. ⏳ Agente para servidores Linux
-106. ⏳ Agente para macOS
+### Datos y nube
 
-**Identidad y accesos**
-107. ⏳ Revisión de cuentas de Microsoft 365 sin doble factor
-108. ⏳ Revisión de Active Directory (cuentas viejas, administradores, contraseñas que no vencen)
-109. ⏳ Aviso de inicios de sesión raros (hora, país o equipo nuevo)
-110. ⏳ Revisión de contraseñas filtradas (sin enviar la contraseña)
-111. ⏳ Acceso de emergencia y cuentas compartidas
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 61 | Análisis de respaldos de bases de datos | ✅ Ya existe |
+| 62 | Revisión de configuración de nube | ✅ Ya existe |
+| 63 | Registros de nube (CloudTrail, Entra ID, Microsoft 365) | ✅ Ya existe |
+| 64 | Nube en la sombra | ✅ Ya existe |
+| 65 | Búsqueda de datos personales en carpetas | ⏳ Planeada |
+| 66 | Búsqueda de contraseñas guardadas en archivos | ⏳ Planeada |
+| 67 | Revisión de carpetas compartidas y sus permisos | ⏳ Planeada |
+| 68 | Revisión de OneDrive y SharePoint compartidos | ⏳ Planeada |
 
-**Correo**
-112. ⏳ Revisión de reglas de reenvío sospechosas en buzones
-113. ⏳ Detección de correos que imitan al jefe (fraude del CEO)
-114. ⏳ Botón para que los empleados reporten correos raros
+### Análisis
 
-**Red**
-115. ⏳ Revisión de la VPN y sus usuarios
-116. ⏳ Detección de dispositivos IoT (cámaras, impresoras, TV) y sus fallas
-117. ⏳ Revisión de la seguridad del Wi-Fi de la oficina (WPA3, red de invitados)
-118. ⏳ Mapa de la red por áreas y separación (VLAN)
-119. ⏳ Prueba de velocidad y cortes de Internet
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 69 | Análisis de archivos | ✅ Ya existe |
+| 70 | Análisis de correos | ✅ Ya existe |
+| 71 | URLs y códigos QR | ✅ Ya existe |
+| 72 | Apps Android (APK) | ✅ Ya existe |
+| 73 | Contenedores (Docker) | ✅ Ya existe |
+| 74 | Análisis de documentos PDF | ⏳ Planeada |
+| 75 | Análisis de macros de Office | ⏳ Planeada |
+| 76 | Análisis de scripts (PowerShell, JavaScript, VBS) | ⏳ Planeada |
+| 77 | Análisis de imágenes de disco (ISO) | ⏳ Planeada |
+| 78 | Análisis de extensiones del navegador | ⏳ Planeada |
 
-**Cumplimiento y reportes**
-120. ⏳ Revisión según CIS Controls
-121. ⏳ Revisión según ISO 27001 (controles básicos)
-122. ⏳ Revisión de protección de datos personales
-123. ⏳ Puntaje de seguridad de la empresa en el tiempo
-124. ⏳ Reporte para el dueño en lenguaje simple
+### Herramientas
 
-**Teléfonos y equipos móviles**
-125. ⏳ Revisión de teléfonos Android conectados por cable
-126. ⏳ Inventario de teléfonos de la empresa
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 79 | Decodificador | 🔨 En desarrollo |
+| 80 | Verificador de descargas | 🔨 En desarrollo |
+| 81 | Eliminar metadatos de fotos y documentos | ⏳ Planeada |
+| 82 | Cifrar archivos con contraseña | 🔨 En desarrollo |
+| 83 | Borrado seguro | 🔨 En desarrollo |
+| 84 | Bóveda de contraseñas | 🔨 En desarrollo |
+| 85 | Auditoría de sitio web y dominio | 🔨 En desarrollo |
+| 86 | Generador de códigos QR seguros | ⏳ Planeada |
+| 87 | Comparador de archivos (huellas) | ⏳ Planeada |
+| 88 | Revisión de certificados SSL | ⏳ Planeada |
+| 89 | Calculadora de redes y subredes | ⏳ Planeada |
 
-**Inteligencia y automatización**
-127. ⏳ Asistente que explica cada incidente y qué hacer (funcionando en el propio equipo)
-128. ⏳ Resumen diario automático de lo que pasó
-129. ⏳ Detección de comportamiento raro con lo aprendido de cada equipo
-130. ⏳ Playbooks automáticos que se pueden editar
+### Empresa y varias empresas
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 90 | Panel de la empresa (carpeta compartida) | ✅ Ya existe |
+| 91 | Consola central de varias empresas | 🔨 En desarrollo |
+| 92 | Agente para Linux | ⏳ Planeada |
+| 93 | Informes mensuales para el cliente | ⏳ Planeada |
+| 94 | Mapa de riesgo de cada empresa | ⏳ Planeada |
+| 95 | Instalador firmado | ⏳ Planeada |
+| 96 | Centinela como servicio de Windows | ⏳ Planeada |
+
+### Práctica y aprendizaje
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 97 | Identidad: contraseñas, OTP y passkeys | ✅ Ya existe |
+| 98 | Laboratorio con tienda vulnerable | ✅ Ya existe |
+| 99 | Retos de seguridad por niveles | ⏳ Planeada |
+| 100 | Curso corto de seguridad para empleados | ⏳ Planeada |
+
+### Agentes
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 101 | Agente para Windows (servicio, sin pantalla) | ⏳ Planeada |
+| 102 | Instalación masiva del agente (directiva de grupo o Intune) | ⏳ Planeada |
+| 103 | Órdenes a distancia desde la consola central (revisar, aislar, recoger evidencias) | ⏳ Planeada |
+| 104 | Actualización automática de reglas y del agente | ⏳ Planeada |
+| 105 | Agente para servidores Linux | ⏳ Planeada |
+| 106 | Agente para macOS | ⏳ Planeada |
+
+### Identidad y accesos
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 107 | Revisión de cuentas de Microsoft 365 sin doble factor | ⏳ Planeada |
+| 108 | Revisión de Active Directory (cuentas viejas, administradores, contraseñas que no vencen) | ⏳ Planeada |
+| 109 | Aviso de inicios de sesión raros (hora, país o equipo nuevo) | ⏳ Planeada |
+| 110 | Revisión de contraseñas filtradas (sin enviar la contraseña) | ⏳ Planeada |
+| 111 | Acceso de emergencia y cuentas compartidas | ⏳ Planeada |
+
+### Correo
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 112 | Revisión de reglas de reenvío sospechosas en buzones | ⏳ Planeada |
+| 113 | Detección de correos que imitan al jefe (fraude del CEO) | ⏳ Planeada |
+| 114 | Botón para que los empleados reporten correos raros | ⏳ Planeada |
+
+### Red
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 115 | Revisión de la VPN y sus usuarios | ⏳ Planeada |
+| 116 | Detección de dispositivos IoT (cámaras, impresoras, TV) y sus fallas | ⏳ Planeada |
+| 117 | Revisión de la seguridad del Wi-Fi de la oficina (WPA3, red de invitados) | ⏳ Planeada |
+| 118 | Mapa de la red por áreas y separación (VLAN) | ⏳ Planeada |
+| 119 | Prueba de velocidad y cortes de Internet | ⏳ Planeada |
+
+### Cumplimiento y reportes
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 120 | Revisión según CIS Controls | ⏳ Planeada |
+| 121 | Revisión según ISO 27001 (controles básicos) | ⏳ Planeada |
+| 122 | Revisión de protección de datos personales | ⏳ Planeada |
+| 123 | Puntaje de seguridad de la empresa en el tiempo | ⏳ Planeada |
+| 124 | Reporte para el dueño en lenguaje simple | ⏳ Planeada |
+
+### Teléfonos y equipos móviles
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 125 | Revisión de teléfonos Android conectados por cable | ⏳ Planeada |
+| 126 | Inventario de teléfonos de la empresa | ⏳ Planeada |
+
+### Inteligencia y automatización
+
+| N.º | Herramienta | Estado |
+|---:|---|---|
+| 127 | Asistente que explica cada incidente y qué hacer (funcionando en el propio equipo) | ⏳ Planeada |
+| 128 | Resumen diario automático de lo que pasó | ⏳ Planeada |
+| 129 | Detección de comportamiento raro con lo aprendido de cada equipo | ⏳ Planeada |
+| 130 | Playbooks automáticos que se pueden editar | ⏳ Planeada |
 
 ---
 
