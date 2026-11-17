@@ -1,0 +1,612 @@
+{
+  "version": 1,
+  "ayuda": "Reglas del motor de detección. Tipos: 'coincide' (una señal que cumple 'donde'), 'umbral' (al menos N señales en una ventana de minutos, agrupadas por un campo), 'nuevo' (algo que no estaba antes; la primera vez aprende lo que ya existe), 'secuencia' (después de un incidente de la regla 'primero' llega la señal 'despues' con el mismo valor en 'mismo') y 'correlacion' (incidentes de cada grupo de reglas dentro de la misma ventana). En 'donde' se puede usar un valor exacto, {'en': [...]}, {'regex': '...'}, {'noRegex': '...'} o {'contiene': [...]} para listas. En los textos, {campo} se reemplaza por el dato de la señal.",
+  "reglas": [
+    {
+      "id": "CEN-001",
+      "nombre": "Fuerza bruta de contraseñas",
+      "gravedad": "alta",
+      "requiere": "admin",
+      "tipo": "umbral",
+      "senal": "evento.fallo",
+      "agrupar": "ip",
+      "umbral": 10,
+      "ventanaMin": 10,
+      "titulo": "Fuerza bruta desde {ip}",
+      "detalle": "{n} intentos de contraseña fallidos en menos de {ventanaMin} minutos desde {ip}. La última cuenta probada fue «{usuario}».",
+      "arreglo": "Si no fuiste tú, bloquea esa IP en el firewall y activa el bloqueo de cuenta tras varios intentos fallidos.",
+      "mitre": "T1110 · Fuerza bruta"
+    },
+    {
+      "id": "CEN-002",
+      "nombre": "Acceso después de fuerza bruta",
+      "gravedad": "critica",
+      "requiere": "admin",
+      "tipo": "secuencia",
+      "primero": "CEN-001",
+      "despues": "evento.exito",
+      "mismo": "ip",
+      "ventanaMin": 30,
+      "titulo": "La cuenta «{usuario}» entró después de un ataque de fuerza bruta",
+      "detalle": "Desde {ip} hubo muchos intentos fallidos y después un inicio de sesión correcto con la cuenta «{usuario}». Es muy probable que adivinaran la contraseña.",
+      "arreglo": "Cambia la contraseña de esa cuenta ya, cierra sus sesiones abiertas y revisa qué hizo en el equipo.",
+      "mitre": "T1110 · T1078 Cuentas válidas"
+    },
+    {
+      "id": "CEN-003",
+      "nombre": "Cuenta de usuario nueva",
+      "gravedad": "alta",
+      "requiere": "admin",
+      "tipo": "coincide",
+      "senal": "evento.usuario",
+      "titulo": "Se creó la cuenta «{usuario}»",
+      "detalle": "La cuenta «{usuario}» fue creada por {por}.",
+      "arreglo": "Si nadie la pidió, desactívala y averigua quién la creó.",
+      "mitre": "T1136 · Crear cuenta"
+    },
+    {
+      "id": "CEN-004",
+      "nombre": "Nuevo administrador",
+      "gravedad": "critica",
+      "requiere": "admin",
+      "tipo": "coincide",
+      "senal": "evento.grupo",
+      "donde": {
+        "grupo": {
+          "regex": "(?i)administra"
+        }
+      },
+      "titulo": "Alguien fue agregado al grupo {grupo}",
+      "detalle": "{por} agregó un miembro al grupo «{grupo}». Un administrador nuevo puede hacer cualquier cosa en el equipo.",
+      "arreglo": "Confirma que el cambio fue autorizado. Si no, quita al miembro del grupo y cambia las contraseñas de administrador.",
+      "mitre": "T1098 · Manipular cuentas"
+    },
+    {
+      "id": "CEN-005",
+      "nombre": "Registro de eventos borrado",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "evento.borrado",
+      "titulo": "Se borró un registro de eventos",
+      "detalle": "{registro}. Lo hizo {por}. Borrar registros es una forma de esconder rastros.",
+      "arreglo": "Si no lo hiciste tú ni un programa de limpieza, revisa qué pasó en el equipo justo antes.",
+      "mitre": "T1070 · Borrar indicios"
+    },
+    {
+      "id": "CEN-006",
+      "nombre": "Servicio instalado desde una carpeta temporal",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "evento.servicio",
+      "donde": {
+        "ruta": {
+          "regex": "(?i)\\\\(temp|tmp|appdata|downloads|descargas|users\\\\public)\\\\",
+          "noRegex": "(?i)\\\\ProgramData\\\\Microsoft\\\\Windows Defender\\\\|\\\\Windows\\\\(System32|SysWOW64|WinSxS)\\\\"
+        }
+      },
+      "titulo": "Servicio «{nombre}» instalado desde una carpeta temporal",
+      "detalle": "Ruta: {ruta}. Los programas legítimos casi nunca instalan servicios desde Temp, AppData o Descargas.",
+      "arreglo": "Analiza ese archivo con el antivirus y desinstala el servicio si no lo reconoces.",
+      "mitre": "T1543.003 · Servicio de Windows"
+    },
+    {
+      "id": "CEN-007",
+      "nombre": "Script de PowerShell marcado por Windows",
+      "gravedad": "baja",
+      "tipo": "coincide",
+      "senal": "evento.powershell",
+      "titulo": "Windows marcó un script de PowerShell para revisar",
+      "detalle": "Windows guarda los scripts que usan funciones que también usan los atacantes, pero muchos programas y scripts de administración normales las usan. Fragmento: «{script}»",
+      "arreglo": "Si no reconoces el script, revísalo. Si el antivirus detecta una amenaza real, Centinela lo avisa aparte como incidente crítico.",
+      "mitre": "T1059.001 · PowerShell"
+    },
+    {
+      "id": "CEN-008",
+      "nombre": "Amenaza detectada por Defender",
+      "gravedad": "critica",
+      "tipo": "coincide",
+      "senal": "evento.defender",
+      "titulo": "Microsoft Defender detectó una amenaza",
+      "detalle": "{detalle}",
+      "arreglo": "Abre Seguridad de Windows y confirma que la amenaza se eliminó. Después revisa de dónde vino.",
+      "mitre": "Defender · eventos 1116 y 1117"
+    },
+    {
+      "id": "CEN-009",
+      "nombre": "Inicio de sesión por Escritorio remoto",
+      "gravedad": "media",
+      "requiere": "admin",
+      "tipo": "coincide",
+      "senal": "evento.exito",
+      "donde": {
+        "tipo": "10"
+      },
+      "titulo": "«{usuario}» entró por Escritorio remoto desde {ip}",
+      "detalle": "Alguien controló este equipo a distancia con la cuenta «{usuario}».",
+      "arreglo": "Confirma que fue una persona autorizada.",
+      "mitre": "T1021.001 · Escritorio remoto"
+    },
+    {
+      "id": "CEN-010",
+      "nombre": "Puerto nuevo abierto a la red",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "puerto",
+      "clave": "puerto",
+      "donde": {
+        "exposicion": "red"
+      },
+      "titulo": "Se abrió el puerto {puerto} hacia la red ({proc})",
+      "detalle": "El programa «{proc}» empezó a aceptar conexiones de otros equipos en el puerto {puerto}.",
+      "arreglo": "Si no reconoces el programa, ciérralo o bloquea el puerto desde Red 3D.",
+      "mitre": "T1571 · Puerto no estándar"
+    },
+    {
+      "id": "CEN-011",
+      "nombre": "Puerto peligroso expuesto",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "puerto",
+      "donde": {
+        "puerto": {
+          "en": [
+            21,
+            23,
+            3389,
+            5900,
+            1433,
+            3306,
+            5432,
+            6379,
+            27017
+          ]
+        },
+        "exposicion": "red",
+        "bloqueado": false
+      },
+      "titulo": "El puerto {puerto} ({proc}) está abierto a la red",
+      "detalle": "Es uno de los puertos más atacados: acceso remoto, transferencia sin cifrar o una base de datos.",
+      "arreglo": "Bloquéalo desde Red 3D si no lo usas, o permítelo solo desde equipos de confianza.",
+      "mitre": "T1133 · Servicios remotos expuestos"
+    },
+    {
+      "id": "CEN-020",
+      "nombre": "Equipo nuevo en la red",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "red.equipo",
+      "clave": "mac",
+      "titulo": "Se conectó un equipo nuevo: {ip}",
+      "detalle": "MAC {mac}{fabricanteTxt}. No estaba en la red las veces anteriores.",
+      "arreglo": "Confirma que es un equipo conocido. Si no, cámbiale la contraseña al Wi-Fi.",
+      "mitre": "T1200 · Hardware añadido"
+    },
+    {
+      "id": "CEN-021",
+      "nombre": "Equipo de la red con acceso remoto abierto",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "red.equipo",
+      "donde": {
+        "puertos": {
+          "contiene": [
+            23,
+            3389,
+            5900
+          ]
+        }
+      },
+      "titulo": "{ip} tiene abierto un acceso remoto",
+      "detalle": "El equipo {ip}{fabricanteTxt} acepta conexiones de control remoto (Telnet, RDP o VNC). Puertos abiertos: {puertosTxt}.",
+      "arreglo": "Desactiva ese acceso en ese equipo si no se usa, o protégelo con una contraseña fuerte.",
+      "mitre": "T1021 · Servicios remotos"
+    },
+    {
+      "id": "CEN-030",
+      "nombre": "Programa nuevo que arranca solo",
+      "gravedad": "alta",
+      "tipo": "nuevo",
+      "senal": "forense.inicio",
+      "clave": "nombre",
+      "titulo": "Un programa nuevo arranca solo con Windows: {nombre}",
+      "detalle": "Comando: {comando}",
+      "arreglo": "Si no lo instalaste tú, desactívalo en el Administrador de tareas (pestaña Inicio) y analízalo con el antivirus.",
+      "mitre": "T1547.001 · Inicio automático"
+    },
+    {
+      "id": "CEN-031",
+      "nombre": "Tarea programada nueva",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "forense.tarea",
+      "clave": "nombre",
+      "titulo": "Se creó la tarea programada «{nombre}»",
+      "detalle": "Ejecuta: {comando}",
+      "arreglo": "Si no la reconoces, desactívala en el Programador de tareas y revisa el archivo que ejecuta.",
+      "mitre": "T1053.005 · Tarea programada"
+    },
+    {
+      "id": "CEN-032",
+      "nombre": "Comando oculto al iniciar",
+      "gravedad": "critica",
+      "tipo": "coincide",
+      "senal": [
+        "forense.inicio",
+        "forense.tarea"
+      ],
+      "donde": {
+        "comando": {
+          "regex": "(?i)-e(nc(odedcommand)?)?\\s|frombase64string|downloadstring|invoke-webrequest|iwr\\s|bitsadmin|mshta|certutil.+-urlcache"
+        }
+      },
+      "titulo": "«{nombre}» ejecuta un comando oculto",
+      "detalle": "Comando: {comando}. Usa técnicas típicas de malware: código codificado o descargas silenciosas.",
+      "arreglo": "Desactívalo y analiza el equipo con el antivirus.",
+      "mitre": "T1027 · Ocultación"
+    },
+    {
+      "id": "CEN-033",
+      "nombre": "Archivo con doble extensión",
+      "gravedad": "critica",
+      "tipo": "coincide",
+      "senal": "forense.archivo",
+      "donde": {
+        "nombre": {
+          "regex": "(?i)\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|zip)\\.(exe|scr|bat|cmd|js|vbs|hta|com|pif|lnk)$"
+        }
+      },
+      "titulo": "Archivo disfrazado: {nombre}",
+      "detalle": "Está en {carpeta}. Parece un documento pero es un programa: es un truco clásico de los correos maliciosos.",
+      "arreglo": "No lo abras. Analízalo con el antivirus y bórralo.",
+      "mitre": "T1036.007 · Doble extensión"
+    },
+    {
+      "id": "CEN-040",
+      "nombre": "Antivirus apagado",
+      "gravedad": "critica",
+      "tipo": "coincide",
+      "senal": "sistema.antivirus",
+      "donde": {
+        "activo": false
+      },
+      "titulo": "No hay ningún antivirus activo",
+      "detalle": "Windows indica que el antivirus ({productos}) no está protegiendo el equipo en tiempo real.",
+      "arreglo": "Abre Seguridad de Windows → Protección antivirus y contra amenazas y activa la protección en tiempo real.",
+      "mitre": "T1562.001 · Desactivar defensas"
+    },
+    {
+      "id": "CEN-041",
+      "nombre": "Firewall apagado",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "sistema.firewall",
+      "donde": {
+        "activo": false
+      },
+      "titulo": "El firewall de Windows está apagado en el perfil {perfil}",
+      "detalle": "Sin firewall, cualquier equipo de la red puede intentar conectarse a los programas de este PC.",
+      "arreglo": "Abre Seguridad de Windows → Firewall y protección de red y actívalo en todos los perfiles.",
+      "mitre": "T1562.004 · Desactivar el firewall"
+    },
+    {
+      "id": "CEN-042",
+      "nombre": "Antivirus desactualizado",
+      "gravedad": "media",
+      "tipo": "coincide",
+      "senal": "sistema.antivirus",
+      "donde": {
+        "firmasViejas": "si"
+      },
+      "titulo": "El antivirus no se actualiza hace {firmasDias} días",
+      "detalle": "Las firmas de Microsoft Defender tienen {firmasDias} días. Las amenazas nuevas no se detectan.",
+      "arreglo": "Abre Windows Update y busca actualizaciones, o en Seguridad de Windows pulsa «Buscar actualizaciones».",
+      "mitre": "T1562.001 · Desactivar defensas"
+    },
+    {
+      "id": "CEN-043",
+      "nombre": "Memoria USB nueva",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "sistema.usb",
+      "clave": "id",
+      "titulo": "Se conectó una memoria o disco USB nuevo: {nombre}",
+      "detalle": "Es la primera vez que este dispositivo de almacenamiento se conecta al equipo.",
+      "arreglo": "Confirma quién la conectó. Las memorias USB pueden traer malware o servir para sacar información.",
+      "mitre": "T1091 · Medios extraíbles · T1052 · Exfiltración"
+    },
+    {
+      "id": "CEN-044",
+      "nombre": "La dirección física del router cambió",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "sistema.router",
+      "donde": {
+        "cambio": "si"
+      },
+      "titulo": "El router {ip} cambió de dirección física",
+      "detalle": "Antes respondía con la MAC {macAnterior} y ahora con {mac}. Si no cambiaste el router, otro equipo podría estar haciéndose pasar por él para espiar tu tráfico.",
+      "arreglo": "Si no cambiaste el router, desconéctate de esa red y revisa los equipos conectados. Usa sitios con HTTPS mientras tanto.",
+      "mitre": "T1557.002 · Envenenamiento ARP"
+    },
+    {
+      "id": "CEN-045",
+      "nombre": "Servidor DNS nuevo",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "sistema.dns",
+      "clave": "servidor",
+      "titulo": "La conexión {interfaz} usa un servidor DNS nuevo: {servidor}",
+      "detalle": "El DNS traduce los nombres de las páginas a direcciones. Un DNS cambiado sin permiso puede llevarte a páginas falsas.",
+      "arreglo": "Si no lo cambiaste tú ni cambiaste de red, revisa la configuración de red de Windows y la del router.",
+      "mitre": "T1557 · Intermediario"
+    },
+    {
+      "id": "CEN-046",
+      "nombre": "Wi-Fi sin protección",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "sistema.wifi",
+      "donde": {
+        "autenticacion": {
+          "regex": "(?i)^(open|abierta|wep|shared|compartida)"
+        }
+      },
+      "titulo": "Estás conectado a una Wi-Fi sin protección: {ssid}",
+      "detalle": "La red «{ssid}» usa seguridad «{autenticacion}». Otras personas cerca pueden ver lo que envías sin cifrar.",
+      "arreglo": "Usa una red con WPA2 o WPA3, o una VPN. En la tuya, pon una contraseña con WPA2 o WPA3 en el router.",
+      "mitre": "T1040 · Captura de tráfico"
+    },
+    {
+      "id": "CEN-047",
+      "nombre": "Administrador local nuevo",
+      "gravedad": "alta",
+      "tipo": "nuevo",
+      "senal": "sistema.admin",
+      "clave": "nombre",
+      "titulo": "«{nombre}» ahora es administrador de este equipo",
+      "detalle": "La cuenta «{nombre}» se agregó al grupo Administradores. Puede instalar programas y cambiar cualquier configuración.",
+      "arreglo": "Si nadie lo autorizó, quítala del grupo en Configuración → Cuentas, y cambia las contraseñas.",
+      "mitre": "T1098 · Manipular cuentas"
+    },
+    {
+      "id": "CEN-048",
+      "nombre": "Escritorio remoto habilitado",
+      "gravedad": "media",
+      "tipo": "coincide",
+      "senal": "sistema.rdp",
+      "donde": {
+        "habilitado": true
+      },
+      "titulo": "El Escritorio remoto está habilitado",
+      "detalle": "Otros equipos pueden intentar controlar este PC a distancia. Es de lo más atacado con fuerza bruta.",
+      "arreglo": "Si no lo usas, desactívalo en Configuración → Sistema → Escritorio remoto.",
+      "mitre": "T1021.001 · Escritorio remoto"
+    },
+    {
+      "id": "CEN-050",
+      "nombre": "Centinela estuvo apagado",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "sistema.centinela",
+      "donde": {
+        "tipo": "inesperado"
+      },
+      "titulo": "Centinela estuvo apagado {minutos} minutos",
+      "detalle": "Dejó de funcionar el {desde} y volvió el {hasta}, sin que nadie lo cerrara desde Centinela y sin que se apagara el equipo. Alguien pudo cerrarlo para que no viera lo que hacía.",
+      "arreglo": "Revisa qué pasó en ese rato (Logs y ataques, Forense) y pon contraseña a Centinela en Ajustes para que solo un administrador pueda cerrarlo.",
+      "mitre": "T1562.001 · Desactivar herramientas de seguridad"
+    },
+    {
+      "id": "CEN-051",
+      "nombre": "Centinela se cerró de golpe",
+      "gravedad": "media",
+      "tipo": "coincide",
+      "senal": "sistema.centinela",
+      "donde": {
+        "tipo": "reiniciado"
+      },
+      "titulo": "El servidor de Centinela se cerró de golpe y se volvió a abrir",
+      "detalle": "Se cerró el {desde}. Puede ser un fallo o alguien que terminó el proceso desde el Administrador de tareas.",
+      "arreglo": "Si se repite, revisa quién usa el equipo a esa hora y pon contraseña a Centinela en Ajustes.",
+      "mitre": "T1562.001 · Desactivar herramientas de seguridad"
+    },
+    {
+      "id": "CEN-060",
+      "nombre": "Trampa de ransomware",
+      "gravedad": "critica",
+      "tipo": "coincide",
+      "senal": "sistema.trampa",
+      "titulo": "Algo tocó la trampa de ransomware: {archivo}",
+      "detalle": "El archivo señuelo quedó {cambio}. Ningún programa normal toca esos archivos: es la señal típica de un ransomware empezando a cifrar. Archivos cambiados en esa carpeta en los últimos 2 minutos: {recientes}.",
+      "arreglo": "Desconecta el equipo de la red YA (cable y Wi-Fi), no lo apagues, y revisa qué programa está cambiando archivos. Las copias de Centinela se detuvieron para proteger tus versiones buenas.",
+      "mitre": "T1486 · Cifrado de datos para extorsión"
+    },
+    {
+      "id": "CEN-061",
+      "nombre": "Programa de acceso remoto nuevo",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "sistema.remoto",
+      "clave": "programa",
+      "titulo": "Se abrió un programa de acceso remoto: {programa}",
+      "detalle": "{proceso} ({ruta}) permite manejar este equipo desde otro lugar. Los estafadores que llaman «del banco» o «de soporte» piden instalar estos programas.",
+      "arreglo": "Si no lo instalaste tú o no lo usa tu empresa, ciérralo y desinstálalo, y cambia las contraseñas usadas mientras estuvo abierto.",
+      "mitre": "T1219 · Software de acceso remoto"
+    },
+    {
+      "id": "CEN-062",
+      "nombre": "Certificado raíz nuevo",
+      "gravedad": "alta",
+      "tipo": "nuevo",
+      "senal": "sistema.certificado",
+      "clave": "huella",
+      "titulo": "Se instaló un certificado raíz: {sujeto}",
+      "detalle": "Emitido por {emisor}, vence el {vence}. Con un certificado raíz propio, un programa puede leer todo tu tráfico cifrado (bancos, correo) sin que el navegador avise.",
+      "arreglo": "Si no lo instalaste tú (o tu empresa o tu antivirus), quítalo en certmgr.msc → Entidades de certificación raíz de confianza.",
+      "mitre": "T1553.004 · Instalar certificado raíz"
+    },
+    {
+      "id": "CEN-063",
+      "nombre": "Minería de criptomonedas",
+      "gravedad": "alta",
+      "tipo": "coincide",
+      "senal": "sistema.mineria",
+      "titulo": "Posible minería de criptomonedas: {proceso}",
+      "detalle": "{proceso} usa {cpu}% del procesador. Motivo: {motivo}. Los mineros escondidos hacen el equipo lento y gastan luz para otros.",
+      "arreglo": "Si no lo instalaste tú, cierra el proceso, bórralo y analiza el equipo con el escáner de malware.",
+      "mitre": "T1496 · Secuestro de recursos"
+    },
+    {
+      "id": "CEN-064",
+      "nombre": "Proxy del sistema nuevo",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "sistema.proxy",
+      "clave": "valor",
+      "titulo": "Cambió el proxy del equipo: {valor}",
+      "detalle": "Todo lo que se navega pasa ahora por ese proxy, que puede verlo o cambiarlo.",
+      "arreglo": "Si no lo pusiste tú o tu empresa, quítalo en Configuración → Red e Internet → Proxy.",
+      "mitre": "T1090 · Proxy"
+    },
+    {
+      "id": "CEN-065",
+      "nombre": "Cambio en el archivo hosts",
+      "gravedad": "media",
+      "tipo": "nuevo",
+      "senal": "sistema.hosts",
+      "clave": "entrada",
+      "titulo": "Nueva línea en el archivo hosts: {entrada}",
+      "detalle": "El archivo hosts decide a qué dirección va cada nombre. El malware lo usa para mandarte a bancos falsos o para bloquear el antivirus.",
+      "arreglo": "Si no la agregaste tú, bórrala de C:\\Windows\\System32\\drivers\\etc\\hosts (con el Bloc de notas como administrador).",
+      "mitre": "T1565.001 · Manipulación de datos guardados"
+    },
+    {
+      "id": "CEN-066",
+      "nombre": "Exclusión nueva en el antivirus",
+      "gravedad": "alta",
+      "requiere": "admin",
+      "tipo": "nuevo",
+      "senal": "sistema.exclusion",
+      "clave": "valor",
+      "titulo": "Microsoft Defender dejó de revisar un {tipo}: {valor}",
+      "detalle": "Se agregó una exclusión: el antivirus ya no analiza eso. El malware lo hace para esconderse.",
+      "arreglo": "Si no la agregaste tú, quítala en Seguridad de Windows → Protección contra virus y amenazas → Exclusiones.",
+      "mitre": "T1562.001 · Desactivar herramientas de seguridad"
+    },
+    {
+      "id": "CEN-100",
+      "nombre": "Posible intrusión desde la red",
+      "gravedad": "critica",
+      "tipo": "correlacion",
+      "grupos": [
+        [
+          "CEN-020",
+          "CEN-021"
+        ],
+        [
+          "CEN-001",
+          "CEN-002"
+        ]
+      ],
+      "ventanaMin": 60,
+      "titulo": "Posible intrusión: equipo nuevo en la red y ataques de contraseña",
+      "detalle": "En menos de una hora apareció un equipo nuevo o con acceso remoto en la red y hubo intentos de contraseña contra este PC.",
+      "arreglo": "Desconecta el equipo desconocido, cambia la contraseña del Wi-Fi y de las cuentas atacadas.",
+      "mitre": "TA0001 · Acceso inicial"
+    },
+    {
+      "id": "CEN-101",
+      "nombre": "Persistencia y ejecución",
+      "gravedad": "critica",
+      "tipo": "correlacion",
+      "grupos": [
+        [
+          "CEN-030",
+          "CEN-031",
+          "CEN-006"
+        ],
+        [
+          "CEN-008",
+          "CEN-032"
+        ]
+      ],
+      "ventanaMin": 60,
+      "titulo": "Algo se instaló para arrancar solo y hubo una amenaza o un comando oculto",
+      "detalle": "En menos de una hora apareció un programa, tarea o servicio nuevo que arranca solo y, además, el antivirus detectó una amenaza o algo arranca con un comando oculto. Es el patrón típico de un malware que se queda en el equipo.",
+      "arreglo": "Desconecta el equipo de la red, analízalo con el antivirus y desactiva lo que arranca solo.",
+      "mitre": "TA0003 · Persistencia · TA0002 · Ejecución"
+    },
+    {
+      "id": "CEN-102",
+      "nombre": "Borrado de rastros después de un incidente",
+      "gravedad": "critica",
+      "tipo": "correlacion",
+      "grupos": [
+        [
+          "CEN-005"
+        ],
+        [
+          "CEN-001",
+          "CEN-003",
+          "CEN-004",
+          "CEN-006",
+          "CEN-008",
+          "CEN-030",
+          "CEN-032"
+        ]
+      ],
+      "ventanaMin": 120,
+      "titulo": "Se borraron registros justo después de un incidente grave",
+      "detalle": "Primero hubo un incidente grave y en menos de dos horas se borró un registro de eventos. Alguien podría estar escondiendo lo que hizo.",
+      "arreglo": "Trata el equipo como comprometido: desconéctalo de la red y pide ayuda al área de sistemas.",
+      "mitre": "TA0005 · Evasión de defensas"
+    },
+    {
+      "id": "CEN-103",
+      "nombre": "Defensas apagadas y algo sospechoso",
+      "gravedad": "critica",
+      "tipo": "correlacion",
+      "grupos": [
+        [
+          "CEN-040",
+          "CEN-041"
+        ],
+        [
+          "CEN-030",
+          "CEN-032",
+          "CEN-033",
+          "CEN-043",
+          "CEN-047"
+        ]
+      ],
+      "ventanaMin": 120,
+      "titulo": "Las defensas están apagadas y apareció algo sospechoso",
+      "detalle": "En menos de dos horas se apagó el antivirus o el firewall y apareció un programa, archivo, USB o administrador nuevo. Es lo que suele hacer un atacante antes de instalar malware.",
+      "arreglo": "Vuelve a encender el antivirus y el firewall, desconecta el equipo de la red y analízalo completo.",
+      "mitre": "TA0005 · Evasión de defensas"
+    },
+    {
+      "id": "CEN-104",
+      "nombre": "Ransomware en curso",
+      "gravedad": "critica",
+      "tipo": "correlacion",
+      "grupos": [
+        [
+          "CEN-060"
+        ],
+        [
+          "CEN-061",
+          "CEN-066",
+          "CEN-030",
+          "CEN-031",
+          "CEN-008"
+        ]
+      ],
+      "ventanaMin": 180,
+      "titulo": "Ransomware probable: se tocó la trampa y hubo otra señal de ataque",
+      "detalle": "En las mismas horas se tocaron los archivos señuelo y apareció acceso remoto, una exclusión del antivirus, algo nuevo que arranca solo o una amenaza.",
+      "arreglo": "Aísla el equipo de la red, avisa a tu responsable de seguridad y no pagues ningún rescate. Restaura desde las copias versionadas.",
+      "mitre": "TA0040 · Impacto"
+    }
+  ]
+}

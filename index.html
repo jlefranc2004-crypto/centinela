@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centinela · Centro de operaciones</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171719'/%3E%3Cpath d='M16 5l9 3.6v7c0 6-3.9 10-9 12.4C10.9 25.6 7 21.6 7 15.6v-7z' fill='none' stroke='%234a8ad6' stroke-width='2'/%3E%3Ccircle cx='16' cy='15' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================================
+     Centinela · sistema visual «data-terminal» (taste-skill) para un centro de operaciones.
+     Negro neutro; las tarjetas son más oscuras que el fondo; cifras en monoespaciada;
+     lo seleccionado se marca siempre con la misma línea azul de 1px; el color solo va en los datos y los estados.
+     ===================================================================== */
+  :root {
+    --ground: #171719; --surface: #131217; --raised: #212023; --raised-2: #2a292d;
+    --border: #222224; --rule: #1b1a1f; --control: #3a3a3e;
+    --text: #ffffff; --text-2: #bdbdc0; --muted: #8a8c92;
+    --accent: #4a8ad6; --accent-soft: rgba(74, 138, 214, .14);
+    --ok: #44a282; --warn: #d9a441; --bad: #e5566f; --info: #4a8ad6; --off: #6b6d73;
+    --pill-ok-bg: #1b2828; --pill-ok: #5fc39c; --pill-bad-bg: #2c1a20; --pill-bad: #ef7a8e;
+    --pill-warn-bg: #2a2416; --pill-warn: #e2b55c; --pill-info-bg: #17212e; --pill-info: #86b6ec;
+    --pill-n-bg: #212023; --pill-n: #bdbdc0;
+    --shadow: 0 12px 28px rgba(0, 0, 0, .2);
+    --r: 6px; --r-sm: 4px; --gap: 24px; --pad: 32px; --row: 42px; --ctl: 34px;
+    --font: "Public Sans", Inter, system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-io: cubic-bezier(.77, 0, .175, 1);
+    /* Nombres que usan los módulos */
+    --acento: var(--accent); --cian: var(--pill-info); --fallo: var(--bad); --rev: var(--warn); --prog: var(--warn);
+    --ok-bg: var(--pill-ok-bg); --texto: var(--text); --texto-2: var(--text-2); --texto-3: var(--muted);
+    --fondo: var(--ground); --linea: var(--border); --capa-2: var(--surface); --capa-3: var(--raised);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ground); color: var(--text); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  ::selection { background: rgba(74, 138, 214, .4); color: #fff; }
+  input, textarea { caret-color: var(--accent); accent-color: var(--accent); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2c2b30; border-radius: 10px; border: 3px solid var(--ground); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  a { color: var(--pill-info); text-underline-offset: 3px; }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
+  code, .m, .num, time { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Marco: barra lateral + lienzo ---------- */
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 18px 14px 16px; border-right: 1px solid var(--border); overflow-y: auto; }
+  .marca { display: flex; align-items: center; gap: 11px; padding: 2px 6px; }
+  .marca svg { width: 30px; height: 30px; flex: none; }
+  .marca b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .marca small { display: block; color: var(--muted); font-size: 12px; }
+  .alcance { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; display: grid; gap: 3px; }
+  .alcance .estado { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+  .alcance b { font: 600 14px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .alcance small { color: var(--text-2); font-size: 12px; line-height: 1.4; }
+  .fuente { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; color: var(--muted); font-size: 12px; }
+  nav { display: grid; gap: 14px; }
+  nav .grupo { display: grid; gap: 1px; }
+  nav .grupo > span { color: var(--muted); font-size: 12px; padding: 0 10px 6px; }
+  nav button { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; background: none; border: 0; border-radius: var(--r-sm); color: var(--text-2); text-align: left; font-size: 13.5px; }
+  nav button:hover { background: var(--surface); color: var(--text); }
+  nav button .nl { position: relative; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav button.on { color: var(--text); background: var(--surface); }
+  nav button.on svg.i { color: var(--accent); }
+  nav .cuenta { font: 600 11px var(--mono); padding: 1px 7px; border-radius: 999px; background: var(--pill-bad-bg); color: var(--pill-bad); }
+  .servidor { margin-top: auto; border-top: 1px solid var(--border); padding: 14px 6px 0; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .servidor b { color: var(--text-2); font-weight: 500; }
+  .servidor .warn { color: var(--pill-warn); }
+
+  .lienzo { min-width: 0; padding: 26px var(--pad) 32px; display: grid; gap: var(--gap); align-content: start; }
+
+  /* Selección: la misma línea azul de 1px bajo la etiqueta, en pestañas, selectores y menú */
+  .sel { display: inline-flex; gap: 18px; }
+  .sel button { position: relative; background: none; border: 0; padding: 6px 0; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .sel button:hover { color: var(--text); }
+  .sel button.on { color: var(--text); }
+  .sel button::after, nav button .nl::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--accent); transform: scaleX(0); transition: transform 220ms var(--ease-out); }
+  nav button .nl::after { bottom: -3px; right: auto; width: 100%; }
+  .sel button.on::after, nav button.on .nl::after { transform: scaleX(1); }
+  .sel button small { font-family: var(--mono); color: var(--muted); margin-left: 4px; }
+
+  /* Título de cada pantalla: nombre, hallazgo principal y controles reales */
+  .titulo { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .titulo h1 { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  .titulo h1 .hi { width: 34px; height: 34px; border-radius: var(--r); display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--accent); }
+  .titulo h1 .hi svg.i { width: 18px; height: 18px; }
+  .titulo .sub { margin: 6px 0 0; font-size: 14px; color: var(--text-2); max-width: 78ch; }
+  .titulo .sub b { color: var(--text); font-weight: 600; }
+  .acciones { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .ctrl { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+  .fresco { color: var(--muted); font: 12px var(--mono); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .vivo { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+  .vivo.anim { animation: respira 2.4s ease-in-out infinite; }
+  .vivo.off { background: var(--off); }
+  .vivo.mal { background: var(--bad); }
+  @keyframes respira { 50% { opacity: .35; } }
+
+  /* Indicadores: un solo contenedor dividido por líneas, cifras como texto */
+  .kpis { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); }
+  .kpi { padding: 16px 20px 15px; border-left: 1px solid var(--border); min-width: 0; }
+  .kpi:first-child { border-left: 0; }
+  .kpi .k { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .kpi .v { font: 500 24px/1.25 var(--mono); margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .kpi.lead .v { font-size: 34px; font-weight: 600; }
+  .kpi .v small { font-size: 13px; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+  .kpi .s { margin-top: 3px; color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi.bad .v { color: var(--bad); } .kpi.warn .v { color: var(--warn); } .kpi.good .v { color: var(--text); }
+  .kpi .s.bad { color: var(--pill-bad); } .kpi .s.warn { color: var(--pill-warn); } .kpi .s.ok { color: var(--pill-ok); }
+
+  /* Tarjetas: más oscuras que el fondo, borde de 1px, sombra suave */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); min-width: 0; }
+  .card-h { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; min-height: 52px; }
+  .card-h h2 { font-size: 15px; }
+  .card-h .der { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+  /* Red 3D */
+  .rejilla-red { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: var(--gap); align-items: start; }
+  .rejilla-red > .escenario { grid-column: 1; }
+  .rejilla-red > .inspector { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .rejilla-red > .tabla { grid-column: 1; }
+  .leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .leyenda b { font: 500 12px var(--mono); color: var(--text); }
+  .punto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .zoom { position: absolute; right: 12px; top: 12px; display: flex; gap: 2px; background: rgba(19, 18, 23, .9); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px; }
+  .icono-btn { width: 32px; height: 32px; display: grid; place-items: center; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text-2); transition: background-color 120ms ease, color 120ms ease, transform 140ms var(--ease-out); }
+  .icono-btn:hover { background: var(--raised); color: var(--text); }
+  .icono-btn:active { transform: scale(.94); }
+  .stage { position: relative; height: clamp(420px, 58vh, 620px); overflow: hidden; border-radius: 0 0 var(--r) var(--r); background: #111114; touch-action: none; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  #labels { position: absolute; inset: 0; pointer-events: none; }
+  .tag3d { position: absolute; left: 0; top: 0; padding: 5px 9px; background: rgba(19, 18, 23, .92); border: 1px solid var(--border); border-radius: var(--r-sm); white-space: nowrap; font-size: 12px; line-height: 1.3; will-change: transform; }
+  .tag3d b { display: block; font-weight: 600; }
+  .tag3d small { display: block; color: var(--muted); font: 11px var(--mono); }
+  .tag3d.mini { padding: 3px 7px; font-size: 11.5px; background: rgba(19, 18, 23, .8); }
+  .tag3d.mini b { font-weight: 500; }
+  .tip { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; background: var(--raised); border: 1px solid var(--control); border-radius: var(--r-sm); padding: 7px 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+  .tip b { font-family: var(--mono); margin-right: 6px; }
+  .tip small { display: block; color: var(--muted); font-size: 12px; }
+  .aviso3d { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); background: rgba(19, 18, 23, .9); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 10px; }
+  .pista { position: absolute; right: 14px; bottom: 12px; color: var(--muted); font-size: 12px; pointer-events: none; }
+
+  /* Tablas: líneas y alineación, cifras a la derecha */
+  .tscroll { overflow-x: auto; }
+  .dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dt th { text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); padding: 0 16px; height: 38px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .dt td { padding: 0 16px; height: var(--row); border-bottom: 1px solid var(--rule); color: var(--text-2); }
+  .dt tr:last-child td { border-bottom: 0; }
+  .dt td:first-child, .dt td b { color: var(--text); }
+  .dt td.m { font-family: var(--mono); font-size: 12.5px; }
+  .dt th.num, .dt td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .dt tbody tr { transition: background-color 120ms ease; }
+  .dt tbody tr.click { cursor: pointer; }
+  .dt tbody tr.click:hover { background: var(--raised); }
+  .dt tbody tr.sel { background: var(--raised); box-shadow: inset 1px 0 0 var(--accent); }
+  .dt .wrap { word-break: break-all; padding-top: 10px; padding-bottom: 10px; height: auto; }
+  .dt .vacio { color: var(--muted); height: 64px; }
+  .tbox { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+
+  /* Etiquetas de estado: tinte pálido con texto del mismo color */
+  .pill, .st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; white-space: nowrap; flex: none; background: var(--pill-n-bg); color: var(--pill-n); }
+  .st-ok { background: var(--pill-ok-bg); color: var(--pill-ok); }
+  .st-review { background: var(--pill-warn-bg); color: var(--pill-warn); }
+  .st-timer { background: var(--pill-info-bg); color: var(--pill-info); }
+  .st-fail { background: var(--pill-bad-bg); color: var(--pill-bad); }
+  .st-closed { background: var(--pill-n-bg); color: var(--muted); }
+  .pill.bad { background: var(--pill-bad-bg); color: var(--pill-bad); }
+
+  /* Inspector (columna derecha) */
+  .inspector { padding: 20px; }
+  .inspector h2 { font-size: 18px; }
+  .inspector .muted, .muted { color: var(--muted); }
+  .insp-h { display: flex; align-items: center; gap: 10px; }
+  .insp-h .cnt, .sh .cnt { font: 600 12px var(--mono); padding: 1px 8px; border-radius: 999px; background: var(--raised); color: var(--text-2); }
+  .insp-sec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .insp-sec h3 { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 9px 12px; margin: 0; font-size: 13px; }
+  .kv span:nth-child(odd), .kv dt { color: var(--muted); }
+  .kv span:nth-child(even), .kv dd { margin: 0; color: var(--text); font-family: var(--mono); font-size: 12.5px; word-break: break-word; }
+  .kv.wide { grid-template-columns: 170px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; margin-bottom: 16px; }
+  .ports { display: grid; gap: 6px; margin-top: 14px; }
+  .ports button { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); text-align: left; transition: border-color 120ms ease, background-color 120ms ease, transform 140ms var(--ease-out); }
+  .ports button:hover { border-color: var(--control); background: var(--raised); }
+  .ports button:active { transform: scale(.985); }
+  .ports .pi { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .ports .pi b { font-family: var(--mono); margin-right: 4px; }
+  .ports small { display: block; color: var(--muted); font-size: 12px; }
+  .ports .lt { font: 600 13px var(--mono); color: var(--pill-info); }
+  .ports .lt svg.i { color: var(--bad); }
+  .volver { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: var(--muted); font-size: 12.5px; }
+  .volver:hover { color: var(--text); }
+  .pd-h { display: flex; align-items: center; gap: 14px; margin: 16px 0 18px; }
+  .pd-num { font: 600 30px/1 var(--mono); letter-spacing: -.03em; }
+  .pd-h h2 { font-size: 16px; margin-bottom: 6px; }
+  .bloque { margin-top: 14px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; }
+  .bloque h3 { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .bloque p { margin: 0; color: var(--text-2); }
+  .bloque.alerta { border-color: rgba(229, 86, 111, .35); background: var(--pill-bad-bg); }
+  .bloque.alerta h3 { color: var(--pill-bad); }
+  .bloque.tiempo { border-color: rgba(74, 138, 214, .35); background: var(--pill-info-bg); }
+  .bloque.tiempo h3 { color: var(--pill-info); }
+  .bloque code { display: block; margin-top: 8px; padding: 8px 10px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px; word-break: break-all; color: var(--pill-ok); }
+  .reloj { font: 600 34px/1.1 var(--mono); color: var(--text); letter-spacing: -.03em; margin: 4px 0; }
+  .acc { display: grid; gap: 8px; margin-top: 18px; }
+  .acc .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Botones: píldora; principal blanco (inversión); destructivo en rojo */
+  .btn, .actions button { height: var(--ctl); padding: 0 16px; border-radius: 999px; border: 1px solid var(--control); background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out); }
+  .btn:hover, .actions button:hover { background: var(--raised); border-color: #4a4a50; }
+  .btn:active, .actions button:active { transform: scale(.97); }
+  .btn.primary, .actions button.go { background: #fff; color: #111; border-color: #fff; }
+  .btn.primary:hover, .actions button.go:hover { background: #e6e6e8; }
+  .btn.danger, .actions button.primary { background: #c4384f; border-color: #c4384f; color: #fff; }
+  .btn.danger:hover, .actions button.primary:hover { background: #b83149; border-color: #b83149; }
+  .actions { display: grid; gap: 8px; margin-top: 16px; }
+  a.btn { text-decoration: none; }
+  .btn.warn { color: var(--pill-warn); border-color: rgba(217, 164, 65, .45); }
+
+  /* ---------- Módulos de análisis ---------- */
+  .rejilla-mod { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
+  .rejilla-mod > .inspector { position: sticky; top: 20px; }
+  #modroot { min-width: 0; }
+  .pcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .pcard > .toolbar:last-child { margin-bottom: 0; }
+  .field { flex: 1; min-width: 180px; height: 38px; padding: 0 14px; background: var(--ground); border: 1px solid var(--control); border-radius: var(--r-sm); color: var(--text); transition: border-color 140ms ease, box-shadow 140ms ease; }
+  .field::placeholder { color: var(--muted); }
+  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field.short { flex: 0 0 90px; min-width: 0; font-family: var(--mono); }
+  textarea.field.code { display: block; width: 100%; height: auto; min-height: 170px; padding: 12px 14px; margin-bottom: 12px; font: 12.5px/1.6 var(--mono); resize: vertical; }
+  .lbl { display: block; color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+
+  .sh { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 12px; flex-wrap: wrap; }
+  .sh h2 { font-size: 20px; font-weight: 400; color: var(--text-2); }
+  .sh .r { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+  .finding { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 10px; }
+  .finding .hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .finding .meta { margin-left: auto; color: var(--muted); font: 12px var(--mono); }
+  .finding h3 { margin: 10px 0 4px; font-size: 15px; font-weight: 600; }
+  .finding p { margin: 0; color: var(--text-2); max-width: 82ch; word-break: break-word; }
+  .finding .fix { margin-top: 12px; padding: 10px 12px; background: var(--raised); border-radius: var(--r-sm); max-width: none; }
+  .finding .fix b { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .finding .fix b svg.i { width: 14px; height: 14px; color: var(--accent); }
+  /* Motor de respuesta */
+  .resp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .resp-l { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .resp-b { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .resp-b .adm { font-size: 12px; color: var(--pill-warn); }
+  .resp-h { display: grid; gap: 6px; margin-top: 10px; }
+  .resp-i { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 10px; background: var(--raised); border-radius: var(--r-sm); }
+  .resp-i b { font-weight: 500; color: var(--text); }
+  .resp-i p { margin: 2px 0 0; font-size: 12.5px; color: var(--text-2); max-width: none; }
+  .resp-i code { display: block; margin-top: 6px; padding: 6px 8px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); font: 11.5px/1.5 var(--mono); color: var(--pill-ok); word-break: break-all; }
+  .modo { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; }
+  .modo h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .modo-p { margin: 6px 0 0; color: var(--text-2); font-size: 13px; max-width: 72ch; }
+  .pcard.auto { box-shadow: var(--shadow), inset 1px 0 0 var(--accent); }
+  /* Tablas con filas de varias líneas (chequeos) y comandos para copiar */
+  .dt.filas td { height: auto; padding-top: 11px; padding-bottom: 11px; vertical-align: top; }
+  .dt.filas tr:last-child td { border-bottom: 0; }
+  /* Procesos: filas que se abren para ver el detalle */
+  .dt.procs td { height: auto; padding-top: 9px; padding-bottom: 9px; vertical-align: top; }
+  .dt.procs tr.fila { cursor: pointer; }
+  .dt.procs tr.abierta > td { background: var(--raised); border-bottom-color: transparent; }
+  .dt.procs tr.abierta > td:first-child { box-shadow: inset 1px 0 0 var(--accent); }
+  .dt.procs tr.fila:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .dt.procs .ruta { font: 11.5px var(--mono); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .dt.procs tr.det > td { background: var(--raised); padding: 14px 18px 16px; }
+  .pdet dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 14px; margin: 10px 0 0; font-size: 12.5px; }
+  .pdet dt { color: var(--muted); }
+  .pdet dd { margin: 0; color: var(--text-2); word-break: break-all; }
+  .mono { font-family: var(--mono); }
+  .gen-out { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-top: 18px; padding: 14px 16px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); }
+  .gen-out code { flex: 1 1 280px; font: 500 17px/1.5 var(--mono); color: var(--text); word-break: break-all; user-select: all; }
+  .rango { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+  .rango input[type=range] { accent-color: var(--accent); width: 130px; }
+  .rango b { font: 500 13px var(--mono); min-width: 2ch; color: var(--text); }
+  .rango .field.short { flex: 0 0 auto; height: 32px; width: auto; font-family: var(--font); }
+  /* Gráficos (una serie: sin leyenda, el título la nombra) */
+  .graficas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .graficas .pcard { margin: 0; }
+  .g-tit { margin: 0 0 12px; font-size: 13.5px; font-weight: 600; }
+  .graf { position: relative; }
+  .graf svg { display: block; overflow: visible; }
+  .g-reja { stroke: var(--border); stroke-width: 1; }
+  .g-eje { fill: var(--muted); font: 11px var(--mono); }
+  .g-linea { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .g-punto { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .g-barra { fill: var(--accent); }
+  .g-guia { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .g-tip { position: absolute; pointer-events: none; padding: 5px 9px; background: var(--raised-2); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px; white-space: nowrap; color: var(--text); box-shadow: var(--shadow); }
+  .g-tabla { margin-top: 10px; font-size: 12.5px; }
+  .g-tabla summary { cursor: pointer; color: var(--muted); }
+  .g-tabla .dt { margin-top: 8px; }
+  .dt tr.apagada td { opacity: .62; }
+  .corto { font-size: 11.5px; margin-top: 3px; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) { .graficas { grid-template-columns: 1fr; } }
+  /* Modo sala: pantalla completa para un monitor en la pared */
+  .sala { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto auto 1fr auto; background: var(--ground); color: var(--text); padding: 28px 48px 20px; outline: none; }
+  .sala header { display: flex; align-items: center; gap: 24px; }
+  .sala .s-marca { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  .sala .s-marca svg { width: 28px; height: 28px; }
+  .sala h1 { margin: 0; font-size: 26px; font-weight: 600; flex: 1; }
+  .sala time { font: 500 30px var(--mono); font-variant-numeric: tabular-nums; }
+  .s-puntos { display: flex; gap: 6px; }
+  .s-puntos span { width: 22px; height: 3px; border-radius: 2px; background: var(--raised-2); }
+  .s-puntos span.on { background: var(--accent); }
+  .s-barra { height: 2px; background: var(--raised); margin: 18px 0 30px; border-radius: 1px; overflow: hidden; }
+  .s-barra span { display: block; height: 100%; width: 0; background: var(--accent); }
+  .sala main { min-height: 0; overflow: hidden; }
+  .sala footer { font-size: 13px; padding-top: 14px; }
+  .s-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .s-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 26px 28px; display: grid; gap: 8px; box-shadow: inset 0 2px 0 var(--raised-2); }
+  .s-tile.bien { box-shadow: inset 0 2px 0 var(--ok); } .s-tile.aviso { box-shadow: inset 0 2px 0 var(--warn); } .s-tile.mal { box-shadow: inset 0 2px 0 var(--bad); }
+  .s-tile span { font-size: 17px; color: var(--text-2); }
+  .s-tile b { font: 600 clamp(56px, 7vw, 104px)/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .s-tile b i, .s-pc i { font-style: normal; font-size: .35em; color: var(--muted); font-weight: 400; }
+  .s-tile small { font-size: 16px; color: var(--muted); }
+  .s-tile.mal small { color: var(--pill-bad); } .s-tile.aviso small { color: var(--pill-warn); }
+  .s-linea { margin: 26px 0 0; font-size: 18px; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
+  .s-sub { margin: 34px 0 14px; font-size: 16px; font-weight: 500; color: var(--muted); }
+  .s-lista.compacta li { padding: 14px 20px; }
+  .s-lista.compacta b { font-size: 19px; }
+  .s-tile { min-height: 200px; align-content: space-between; }
+  .s-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .s-lista li { display: flex; align-items: center; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 22px; }
+  .s-lista li.critica { box-shadow: inset 2px 0 0 var(--bad); } .s-lista li.alta { box-shadow: inset 2px 0 0 var(--warn); }
+  .s-lista li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .s-lista b { font-size: 22px; font-weight: 600; }
+  .s-lista small { font: 14px var(--mono); color: var(--muted); }
+  .s-lista .sev, .s-lista .st { font-size: 14px; height: 28px; padding: 0 12px; }
+  .s-vacio { height: 100%; display: grid; place-content: center; text-align: center; gap: 10px; }
+  .s-vacio b { font-size: 40px; font-weight: 600; color: var(--pill-ok); }
+  .s-vacio span { font-size: 18px; color: var(--muted); }
+  .s-flota { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .s-pc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px 22px; display: grid; gap: 6px; }
+  .s-pc.mal { box-shadow: inset 0 2px 0 var(--bad); } .s-pc.tarde { box-shadow: inset 0 2px 0 var(--warn); opacity: .75; } .s-pc.bien { box-shadow: inset 0 2px 0 var(--ok); }
+  .s-pc b { font-size: 18px; }
+  .s-pc .s-num { font: 600 52px/1 var(--mono); }
+  .s-pc small { font-size: 14px; color: var(--muted); }
+  .s-graf { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .s-graf h3 { margin: 0 0 14px; font-size: 18px; font-weight: 500; color: var(--text-2); }
+  .s-act { font: 17px/2 var(--mono); color: var(--text-2); }
+  .side .btn-sala { justify-content: flex-start; gap: 8px; width: 100%; }
+  @media (max-width: 900px) { .sala { padding: 18px 16px; } .s-tiles, .s-graf { grid-template-columns: 1fr 1fr; } .sala time, .s-puntos { display: none; } }
+  dl.ficha { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 7px 16px; margin: 0; font-size: 13px; }
+  dl.ficha dt { color: var(--muted); }
+  dl.ficha dd { margin: 0; color: var(--text-2); word-break: break-word; }
+  dl.ficha .st { margin-right: 10px; }
+  /* Inventario y Wi-Fi */
+  .lnk { background: none; border: 0; padding: 0 0 0 6px; color: var(--pill-info); font-size: 12px; cursor: pointer; }
+  .lnk:hover { text-decoration: underline; text-underline-offset: 3px; }
+  form.nom { display: flex; gap: 8px; max-width: 360px; }
+  form.nom .field { height: 32px; min-width: 0; }
+  form.nom .btn { height: 32px; }
+  .barra { display: inline-block; width: 54px; height: 6px; border-radius: 3px; background: var(--raised-2); vertical-align: middle; position: relative; overflow: hidden; }
+  .barra::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--accent); border-radius: 3px; }
+  .ruta-p { font: 11.5px var(--mono); max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .dt.mini { margin-top: 12px; font-size: 12.5px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); }
+  .dt.mini td { height: 32px; }
+  code.cmd { display: block; margin-top: 6px; padding: 6px 8px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); font: 11.5px/1.5 var(--mono); color: var(--pill-ok); word-break: break-all; max-width: 78ch; }
+  .sev { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .sev.critica { background: var(--pill-bad-bg); color: var(--pill-bad); }
+  .sev.alta { background: var(--pill-warn-bg); color: var(--pill-warn); }
+  .sev.media { background: var(--pill-info-bg); color: var(--pill-info); }
+  .sev.baja { background: var(--pill-n-bg); color: var(--pill-n); }
+
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; margin: 0 0 12px; color: var(--text-2); }
+  .box b { color: var(--text); }
+  .box.ok { background: var(--pill-ok-bg); border-color: rgba(68, 162, 130, .35); color: var(--pill-ok); }
+  .box.bad { background: var(--pill-bad-bg); border-color: rgba(229, 86, 111, .35); color: var(--pill-bad); }
+  .box code { font-size: 12px; }
+  .warncard { display: flex; gap: 12px; background: var(--pill-warn-bg); border: 1px solid rgba(217, 164, 65, .3); border-radius: var(--r); padding: 14px 16px; margin-bottom: 16px; color: var(--text-2); }
+  .warncard svg.i { color: var(--warn); margin-top: 2px; }
+  .warncard .wt { display: block; font-weight: 600; color: var(--pill-warn); margin-bottom: 2px; }
+  .warncard code { font-size: 12px; background: var(--ground); padding: 1px 6px; border-radius: 3px; color: var(--text); }
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-sm); background: var(--raised); color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .chip.ok { background: var(--pill-ok-bg); color: var(--pill-ok); } .chip.bad { background: var(--pill-bad-bg); color: var(--pill-bad); } .chip.blue { background: var(--pill-info-bg); color: var(--pill-info); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .pill { font-family: var(--mono); font-size: 11.5px; }
+
+  /* Zona para soltar archivos */
+  .drop { border: 1px dashed var(--control); border-radius: var(--r); padding: 30px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; background: var(--ground); color: var(--text-2); cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: rgba(74, 138, 214, .06); }
+  .drop .ico { width: 46px; height: 46px; border-radius: var(--r); display: grid; place-items: center; background: var(--raised); color: var(--text); transition: transform 200ms var(--ease-out); }
+  .drop.over .ico { transform: translateY(-3px); }
+  .drop .ico svg.i { width: 22px; height: 22px; }
+  .drop .dt1 { color: var(--text); font-size: 15px; font-weight: 500; }
+  .drop .pill { margin-top: 4px; }
+
+  /* Forense: filtros y línea de tiempo */
+  .ftabs { display: flex; gap: 22px; margin-top: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .ftabs button { position: relative; background: none; border: 0; padding: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .ftabs button small { font-family: var(--mono); margin-left: 4px; color: var(--muted); }
+  .ftabs button.on { color: var(--text); }
+  .ftabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--accent); transform: scaleX(0); transition: transform 220ms var(--ease-out); }
+  .ftabs button.on::after { transform: scaleX(1); }
+  .vtl { position: relative; display: grid; gap: 10px; padding-left: 26px; }
+  .vtl::before { content: ""; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 1px; background: var(--border); }
+  .vtl .ev { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; }
+  .vtl .ev::before { content: ""; position: absolute; left: -23px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--c, var(--control)); }
+  .vtl .ev.critica { --c: var(--bad); } .vtl .ev.alta { --c: var(--warn); } .vtl .ev.media { --c: var(--info); }
+  .vtl .eh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .vtl .eh b { font-weight: 600; word-break: break-all; }
+  .vtl .eh time { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .vtl .ed { margin-top: 8px; padding: 8px 10px; background: var(--ground); border-radius: var(--r-sm); font: 12px/1.6 var(--mono); color: var(--text-2); word-break: break-all; }
+
+  /* URLs: recorrido del enlace */
+  .evalcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 16px; }
+  .evalcard .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; }
+  .evalcard .row b { color: var(--text); font: 500 12.5px var(--mono); word-break: break-all; }
+  .evalcard .fin { margin-top: 12px; display: flex; gap: 14px; align-items: center; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; }
+  .evalcard .fin .u { font: 500 15px var(--mono); color: var(--text); word-break: break-all; flex: 1; }
+  .evalcard .fin.bad { border-color: rgba(229, 86, 111, .35); }
+  .evalcard .fin.bad .u { color: var(--pill-bad); }
+  .evalcard .at { color: var(--muted) !important; font: 12px var(--font) !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .hops { position: relative; display: grid; gap: 8px; padding-left: 26px; }
+  .hops::before { content: ""; position: absolute; left: 7px; top: 14px; bottom: 14px; width: 1px; background: var(--border); }
+  .hop { position: relative; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; }
+  .hop::before { content: ""; position: absolute; left: -23px; top: 50%; margin-top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--c, var(--accent)); }
+  .hop.bad { --c: var(--bad); } .hop.off { --c: var(--off); } .hop.ok { --c: var(--ok); }
+  .hop .n { font: 12px var(--mono); color: var(--muted); }
+  .hop .u { font: 12.5px var(--mono); color: var(--text); word-break: break-all; flex: 1; min-width: 0; }
+
+  /* APK */
+  .apph { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .apph .ico { width: 40px; height: 40px; border-radius: var(--r); display: grid; place-items: center; background: var(--raised); flex: none; }
+  .apph b { font-size: 16px; font-weight: 600; word-break: break-all; }
+  .apph small { display: block; font: 12px var(--mono); color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+  .tiles div { padding: 12px 14px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 -1px -1px 0; }
+  .tiles span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .tiles b { font: 500 14px var(--mono); }
+
+  /* Identidad */
+  .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .tabs button { position: relative; background: none; border: 0; padding: 0 0 12px; color: var(--muted); font-size: 14px; font-weight: 500; }
+  .tabs button.on { color: var(--text); }
+  .tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--accent); transform: scaleX(0); transition: transform 220ms var(--ease-out); }
+  .tabs button.on::after { transform: scaleX(1); }
+  .cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cmp > div { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .cmp > div .ul { width: 32px; height: 2px; background: var(--c, var(--muted)); }
+  .cmp > div.d { --c: var(--bad); } .cmp > div.b { --c: var(--info); } .cmp > div.s { --c: var(--ok); }
+  .cmp p { margin: 0; color: var(--text-2); }
+  .seg8 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+  .seg8 span { height: 6px; border-radius: 2px; background: var(--raised-2); transition: background-color 240ms ease; }
+  .otp { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .qrbox { background: #fff; border-radius: var(--r); padding: 8px; line-height: 0; }
+  .qrbox svg { width: 176px; height: 176px; }
+  .timer { font: 600 36px/1.1 var(--mono); letter-spacing: .08em; margin: 4px 0; }
+  .bar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--raised-2); margin-top: 8px; }
+  .bar span { height: 100%; transition: flex-grow 900ms linear; }
+  section[data-s] { margin-bottom: 18px; }
+
+  /* Laboratorio */
+  .labhead { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 18px; margin-bottom: 16px; }
+  .seg { display: inline-flex; gap: 18px; }
+  .seg button { position: relative; background: none; border: 0; padding: 6px 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .seg button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transition: transform 220ms var(--ease-out); }
+  .seg button.on::after { transform: scaleX(1); }
+  .seg.mode button[data-m="v"].on { color: var(--pill-bad); }
+  .seg.mode button[data-m="s"].on { color: var(--pill-ok); }
+  .reto { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 14px; }
+  .reto .rh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .reto .rh h3 { font-size: 16px; }
+  .reto .rh .ref { margin-left: auto; color: var(--muted); font: 12px var(--mono); }
+  .reto .inset { background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px; margin: 12px 0; }
+  .reto .inset .toolbar { margin: 0; }
+  .reto p.muted { margin: 0; }
+  pre.sql { background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; font: 12.5px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--text-2); margin: 0 0 10px; }
+  pre.sql:empty { display: none; }
+  pre.sql:empty + div:empty { display: none; }
+  .reto iframe { width: 100%; height: 130px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--raised); margin-bottom: 10px; }
+  .prog { height: 4px; background: var(--raised-2); border-radius: 2px; overflow: hidden; margin: 14px 0; }
+  .prog span { display: block; height: 100%; background: var(--ok); transition: width 500ms var(--ease-out); }
+  .checks { display: grid; gap: 6px; }
+  .checks div { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 13px; }
+  .checks div .chip { margin-left: auto; }
+  .checks svg.i { color: var(--muted); } .checks .ok svg.i { color: var(--ok); }
+
+  /* Resumen por gravedad (columna derecha de los módulos) */
+  .sevbars { display: grid; gap: 12px; margin: 18px 0; }
+  .sb .sbh { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; color: var(--text-2); }
+  .sb .sbh span:first-child { display: flex; align-items: center; gap: 8px; }
+  .sb .sbh span:last-child { font-family: var(--mono); color: var(--text); }
+  .sb .sbh i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .sb .sbt { height: 4px; background: var(--raised-2); border-radius: 2px; overflow: hidden; }
+  .sb .sbt span { display: block; height: 100%; border-radius: 2px; transition: width 500ms var(--ease-out); }
+  .sb.cero .sbh { color: var(--muted); }
+  .tot { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-2); }
+  .tot b { font: 600 20px var(--mono); color: var(--text); }
+  .asec { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .asec .at { display: block; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .cov { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cov div { background: var(--ground); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; color: var(--muted); font-size: 12px; }
+  .cov b { display: block; font: 500 12.5px var(--mono); margin-top: 2px; }
+
+  /* Interruptor de encendido y apagado */
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-2); font-size: 13px; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch span { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--raised-2); border: 1px solid var(--control); flex: none; transition: background-color 160ms ease, border-color 160ms ease; }
+  .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform 200ms var(--ease-out), background-color 160ms ease; }
+  .switch input:checked + span { background: var(--ok); border-color: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(14px); background: #fff; }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Registro de actividad */
+  .registro #log { max-height: 220px; overflow-y: auto; padding: 8px 18px 12px; font: 12px/1.7 var(--mono); }
+  #log .row { display: grid; grid-template-columns: 74px 112px minmax(0, 1fr); gap: 10px; padding: 2px 0; color: var(--text-2); }
+  #log .row time { color: var(--muted); }
+  #log .tag-info { color: var(--pill-info); } #log .tag-ok { color: var(--pill-ok); } #log .tag-warn { color: var(--pill-warn); } #log .tag-bad { color: var(--pill-bad); } #log .tag-demo { color: var(--muted); }
+
+  /* Diálogo de confirmación */
+  dialog { border: 1px solid var(--control); border-radius: var(--r); background: var(--raised); color: var(--text); padding: 22px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  dialog[open] { animation: aparece 180ms var(--ease-out); }
+  dialog h2 { font-size: 17px; margin-bottom: 8px; }
+  dialog p { margin: 0 0 20px; color: var(--text-2); }
+  .dlg-entrar label { display: grid; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--text-2); }
+  .dlg-entrar .field { width: 100%; }
+  .dlg-entrar .error { color: var(--pill-bad); font-size: 12.5px; margin: 10px 0 0; }
+  .dlg-entrar .dlg-acc { margin-top: 16px; }
+  /* Inicio */
+  .ini-hero { display: flex; gap: 16px 28px; align-items: center; flex-wrap: wrap; justify-content: space-between; box-shadow: var(--shadow), inset 2px 0 0 var(--raised-2); }
+  .ini-hero.bien { box-shadow: var(--shadow), inset 2px 0 0 var(--ok); }
+  .ini-hero.aviso { box-shadow: var(--shadow), inset 2px 0 0 var(--warn); }
+  .ini-hero.mal { box-shadow: var(--shadow), inset 2px 0 0 var(--bad); }
+  .ini-estado { font-size: 30px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
+  .ini-hero.bien .ini-estado { color: var(--pill-ok); } .ini-hero.aviso .ini-estado { color: var(--pill-warn); } .ini-hero.mal .ini-estado { color: var(--pill-bad); }
+  .ini-acc { display: grid; gap: 8px; justify-items: end; }
+  .ini-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+  .ini-tile { display: grid; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; color: var(--text); cursor: pointer; transition: border-color 140ms ease; box-shadow: var(--shadow), inset 0 2px 0 var(--raised-2); }
+  .ini-tile:hover { border-color: var(--control); }
+  .ini-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ini-tile.bien { box-shadow: var(--shadow), inset 0 2px 0 var(--ok); } .ini-tile.aviso { box-shadow: var(--shadow), inset 0 2px 0 var(--warn); } .ini-tile.mal { box-shadow: var(--shadow), inset 0 2px 0 var(--bad); }
+  .ini-tile .k { font-size: 12.5px; color: var(--muted); }
+  .ini-tile b { font: 600 30px/1.1 var(--mono); }
+  .ini-tile b i { font-style: normal; font-size: 14px; color: var(--muted); font-weight: 400; }
+  .ini-tile .u { font-size: 12px; color: var(--text-2); }
+  .ini-tile .s { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .ini-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ini-acc { justify-items: start; } }
+  .dlg-acc { display: flex; justify-content: flex-end; gap: 10px; }
+  @keyframes aparece { from { opacity: 0; transform: scale(.97); } }
+
+  /* Movimiento: respuesta inmediata y entradas cortas (Emil Kowalski) */
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+  .entra { animation: entra 260ms var(--ease-out) both; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity, color, background-color, border-color !important; }
+    .vivo.anim { animation: none; }
+  }
+
+  /* Pantallas medianas y teléfono */
+  @media (max-width: 1320px) { .rejilla-red { grid-template-columns: minmax(0, 1fr) 330px; } .kpis { --n: 5; } .kpi { padding: 14px 16px; } .kpi .v { font-size: 20px; } .kpi.lead .v { font-size: 28px; } }
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 14px 20px; gap: 12px; }
+    .alcance, .servidor { display: none; }
+    nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; align-items: start; }
+    nav .grupo { align-content: start; }
+    nav .grupo > span { padding-top: 4px; }
+    .lienzo { padding: 20px; }
+    .rejilla-red, .rejilla-mod { grid-template-columns: 1fr; }
+    .rejilla-red > .inspector, .rejilla-mod > .inspector { grid-column: 1; grid-row: auto; position: static; max-height: none; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi:nth-child(odd) { border-left: 0; } .kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .kpi.lead { grid-column: 1 / -1; border-left: 0; }
+    .kpi.lead ~ .kpi:nth-child(even) { border-left: 0; } .kpi.lead ~ .kpi:nth-child(odd) { border-left: 1px solid var(--border); } .kpi.lead ~ .kpi { border-top: 1px solid var(--border); }
+  }
+  @media (max-width: 640px) {
+    nav { grid-template-columns: 1fr 1fr; }
+    nav .grupo > span { display: none; }
+    .titulo h1 { font-size: 22px; }
+    .stage { height: 62vh; }
+    .pista, .leyenda { display: none; }
+    .cmp { grid-template-columns: 1fr; }
+    .acc .dos { grid-template-columns: 1fr; }
+    .dt th, .dt td { padding: 0 10px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#212023"/><path d="M16 5l9 3.6v7c0 6-3.9 10-9 12.4C10.9 25.6 7 21.6 7 15.6v-7z" fill="none" stroke="#4a8ad6" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.2 15h2.2M18.6 15h2.2" stroke="#8a8c92" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="15" r="2.4" fill="#fff"/></svg>
+      <div><b>Centinela</b><small>Centro de operaciones</small></div>
+    </div>
+    <div class="alcance" id="alcance"></div>
+    <div class="fuente"><span>Red 3D</span><div class="sel" id="source" role="group" aria-label="Fuente de datos"><button data-v="demo" class="on">Demo</button><button data-v="real" id="btnReal">Mi PC</button></div></div>
+    <nav id="nav" aria-label="Módulos"></nav>
+    <button class="btn btn-sala" id="btnSala" title="Pantalla completa para un monitor en la pared"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Modo sala</button>
+    <div class="servidor" id="servidor"></div>
+  </aside>
+
+  <main class="lienzo">
+    <section id="redview">
+      <header class="titulo">
+        <div><h1>Red 3D</h1><p class="sub" id="hallazgo"></p></div>
+        <div class="acciones">
+          <span class="fresco" id="fresco"></span>
+          <div class="ctrl">Al vencer un temporizador<div class="sel" id="mode" role="group" aria-label="Qué hacer al vencer un temporizador"><button data-m="avisar">Solo avisar</button><button data-m="preguntar" class="on">Preguntar</button><button data-m="auto">Cerrar solo</button></div></div>
+          <div class="ctrl" id="speedCtrl">Velocidad<div class="sel" id="speed" role="group" aria-label="Velocidad de la simulación"><button data-s="1" class="on">1×</button><button data-s="10">10×</button></div></div>
+        </div>
+      </header>
+      <div class="kpis" id="kpisRed" style="margin-top: var(--gap)"></div>
+      <div class="rejilla-red" style="margin-top: var(--gap)">
+        <div class="card escenario">
+          <div class="card-h">
+            <h2>Topología</h2>
+            <div class="leyenda" id="stats"></div>
+            <button class="btn der" id="btnBuscar" hidden title="Busca celulares, computadoras y otros equipos conectados a tu red">Buscar equipos</button>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="scene" aria-label="Maqueta 3D de la red. Usa la tabla de puertos para recorrerla con el teclado."></canvas>
+            <div id="labels"></div>
+            <div class="tip" id="tip" hidden></div>
+            <div class="aviso3d" id="sourceTag"></div>
+            <div class="zoom" role="toolbar" aria-label="Vista 3D">
+              <button class="icono-btn" id="zReset" title="Vista completa" aria-label="Vista completa"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></button>
+              <button class="icono-btn" id="zIn" title="Acercar" aria-label="Acercar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6M11 8v6"/></svg></button>
+              <button class="icono-btn" id="zOut" title="Alejar" aria-label="Alejar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M8 11h6"/></svg></button>
+            </div>
+            <span class="pista">Arrastra para girar · rueda para acercar · clic en un conector</span>
+          </div>
+        </div>
+        <aside class="card inspector" id="panel" aria-live="polite"></aside>
+        <div class="card tabla">
+          <div class="card-h">
+            <div class="sel" id="tabsRed" role="tablist" aria-label="Tablas de la red"><button data-t="puertos" class="on">Puertos<small id="nPuertos"></small></button><button data-t="conexiones">Conexiones<small id="nConex"></small></button><button data-t="equipos">Equipos<small id="nEquipos"></small></button></div>
+            <span class="der fresco" id="tblLive"></span>
+          </div>
+          <div class="tscroll"><table class="dt" id="tabla"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="modview" hidden></section>
+
+    <section class="card registro" aria-label="Registro de actividad">
+      <div class="card-h"><h2>Registro de actividad</h2><span class="der fresco">Esta sesión</span></div>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="confirmar">
+  <form method="dialog">
+    <h2 id="cTitulo"></h2>
+    <p id="cTexto"></p>
+    <div class="dlg-acc"><button class="btn" value="no" autofocus>Cancelar</button><button class="btn danger" value="si" id="cSi">Bloquear</button></div>
+  </form>
+</dialog>
+
+<script src="modulos/sesion.js"></script>
+<script type="module">
+import * as UI from "./modulos/ui.js";
+import { crearEscena } from "./modulos/escena.js";
+
+// ================= Colores y textos =================
+const INK = { ok: "#44a282", review: "#d9a441", timer: "#4a8ad6", fail: "#e5566f", closed: "#6b6d73" };
+const ACENTO = 0x4a8ad6, VERDE = 0x44a282;
+const ICONS = {
+  archivos: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3L15.5 18.5"/>',
+  motor: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  red: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  apk: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  docker: '<path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  logs: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  forense: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  procesos: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13.5l2.5 2-2.5 2M12 17.5h5"/>',
+  inicio: '<path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  basesdatos: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+  nube: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.4 4.6 4.6 0 0 0 7 18.5z"/><path d="M12 11.5v4M10 13.5h4"/>',
+  empresa: '<path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13.5h.01M16 13.5h.01"/>',
+  correo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
+  inventario: '<rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="4" width="8" height="6" rx="1"/><rect x="8" y="14" width="8" height="6" rx="1"/><path d="M7 10v2h10v-2M12 12v2"/>',
+  privacidad: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/>',
+  salud: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  urls: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  identidad: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+  lab: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 15h9"/>',
+};
+const icon = (k, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[k] || ""}</svg>`;
+const ALERTA = '<svg class="i" viewBox="0 0 24 24" aria-label="Fallo"><path d="M12 3l9 16H3L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>';
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STATUS_TXT = { ok: "Seguro", review: "Revisar", timer: "Cierre programado", fail: "Fallo detectado", closed: "Cerrado" };
+const ORDEN = { fail: 0, timer: 1, review: 2, ok: 3, closed: 4 };
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const esc = UI.esc;
+const pill = s => `<span class="st st-${s}">${STATUS_TXT[s]}</span>`;
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// ================= Datos de la demo =================
+const demoDevices = () => [
+  { id: "inet", name: "Internet", sub: "", ip: "0.0.0.0/0", kind: "cloud", pos: [0, 0, -17], ports: [] },
+  { id: "fw", name: "Router / Firewall", sub: "10.0.0.1", ip: "10.0.0.1", kind: "router", pos: [0, 0, -7], ports: [
+    { port: 53, svc: "DNS", proc: "dnsmasq", status: "ok", kbps: 12, idle: 0, why: "Resuelve nombres de dominio para la red interna. Solo responde a equipos internos.", fix: "Sin acción." },
+    { port: 8080, svc: "Panel de administración", proc: "httpd", status: "fail", kbps: 1, idle: 18, why: "El panel para configurar el router está visible desde Internet. Cualquiera puede intentar entrar con contraseñas comunes.", fix: "Permitir el panel solo desde la red interna o por VPN.", ref: "CIS Controls 4.4" },
+  ]},
+  { id: "web", name: "Servidor web", sub: "10.0.0.10", ip: "10.0.0.10", kind: "server", pos: [-10, 0, 0], ports: [
+    { port: 443, svc: "HTTPS", proc: "nginx", status: "ok", kbps: 840, idle: 0, why: "Página web cifrada con TLS. Es el puerto que debe estar abierto.", fix: "Sin acción." },
+    { port: 80, svc: "HTTP", proc: "nginx", status: "review", kbps: 20, idle: 2, why: "Tráfico sin cifrar. Solo debería redirigir a HTTPS.", fix: "Confirmar que todo el tráfico se redirige a HTTPS (443).", ref: "OWASP ASVS 9.1" },
+    { port: 22, svc: "SSH (temporal)", proc: "sshd", status: "timer", timer: 360, kbps: 0, idle: 4, why: "Se abrió para un mantenimiento. Ya no hay nadie conectado.", fix: "Se cerrará solo al terminar la cuenta regresiva.", ref: "Acceso justo a tiempo" },
+  ]},
+  { id: "db", name: "Base de datos", sub: "10.0.0.20", ip: "10.0.0.20", kind: "server", pos: [10, 0, 0], ports: [
+    { port: 5432, svc: "PostgreSQL", proc: "postgres", status: "ok", kbps: 310, idle: 0, why: "Solo recibe conexiones del servidor web interno.", fix: "Sin acción." },
+    { port: 3389, svc: "Escritorio remoto (RDP)", proc: "svchost", status: "fail", kbps: 64, idle: 12, attack: true, why: "RDP está abierto hacia Internet y recibe intentos de contraseña desde una IP externa (fuerza bruta).", fix: "Cerrar el puerto ahora y usar RDP solo detrás de una VPN con MFA.", ref: "MITRE ATT&CK T1110" },
+  ]},
+  { id: "pc1", name: "PC-Recepción", sub: "Escritorio · 10.0.0.31", ip: "10.0.0.31", kind: "desktop", pos: [-11, 0, 11], ports: [
+    { port: 445, svc: "SMB (carpeta compartida)", proc: "System", status: "timer", timer: 252, kbps: 0, idle: 9, why: "Se compartió una carpeta para pasar un archivo. Hace 9 minutos que nadie la usa.", fix: "Se cerrará sola al terminar la cuenta regresiva.", ref: "CIS Controls 4.8" },
+  ]},
+  { id: "pc2", name: "PC-Contabilidad", sub: "Laptop · 10.0.0.32", ip: "10.0.0.32", kind: "laptop", pos: [0, 0, 12], ports: [
+    { port: 139, svc: "NetBIOS", proc: "System", status: "review", kbps: 0, idle: 40, why: "Protocolo antiguo de Windows que casi nunca se necesita y expone el nombre del equipo.", fix: "Desactivar NetBIOS sobre TCP/IP en el adaptador de red.", ref: "CIS Benchmark Windows 18.5" },
+  ]},
+  { id: "cam", name: "Cámara IoT", sub: "10.0.0.50", ip: "10.0.0.50", kind: "iot", pos: [11, 0, 11], ports: [
+    { port: 554, svc: "RTSP (video)", proc: "rtspd", status: "ok", kbps: 1200, idle: 0, why: "Transmite el video hacia el grabador interno.", fix: "Sin acción." },
+    { port: 23, svc: "Telnet", proc: "telnetd", status: "fail", kbps: 0, idle: 300, why: "Telnet envía usuario y contraseña sin cifrar. Es la puerta que usan botnets como Mirai.", fix: "Desactivar Telnet en la cámara y cambiar la contraseña de fábrica.", ref: "OWASP IoT Top 10 – I2" },
+  ]},
+];
+const demoLan = () => [
+  equipoLan({ ip: "10.0.0.61", mac: "DA-3F-21-7C-90-14", macPrivada: true, fabricante: "", nombre: "iPhone-de-Ana", puertos: [62078] }, [-19, 0, -3]),
+  equipoLan({ ip: "10.0.0.70", mac: "8C-79-F5-11-20-4A", macPrivada: false, fabricante: "Samsung Electronics Co.,Ltd", nombre: "", puertos: [8008, 8009], upnp: { nombre: "TV Sala", fabricante: "Samsung", modelo: "Smart TV", tipo: "urn:schemas-upnp-org:device:MediaRenderer:1" } }, [19, 0, -3]),
+  equipoLan({ ip: "10.0.0.80", mac: "3C-52-82-0A-77-10", macPrivada: false, fabricante: "HP Inc.", nombre: "Impresora-Oficina", puertos: [631, 9100] }, [-5.5, 0, 6]),
+  equipoLan({ ip: "10.0.0.90", mac: "00-11-32-AB-40-02", macPrivada: false, fabricante: "Synology Incorporated", nombre: "NAS-Respaldos", puertos: [445, 5000] }, [5.5, 0, 6]),
+];
+const demoLinks = [["inet", "fw"], ["fw", "web"], ["web", "db"], ["fw", "pc1"], ["fw", "pc2"], ["fw", "cam"], ["fw", "lan10.0.0.61", VERDE, 3], ["fw", "lan10.0.0.70", VERDE, 4], ["fw", "lan10.0.0.80", VERDE, 2], ["fw", "lan10.0.0.90", VERDE, 3]];
+const TIPO_EQUIPO = { cloud: "Internet", router: "Router", server: "Servidor", desktop: "PC de escritorio", laptop: "Laptop", iot: "Cámara IoT", node: "Destino remoto", phone: "Celular o tableta", tv: "TV o reproductor", printer: "Impresora", nas: "Almacenamiento (NAS)", device: "Dispositivo" };
+
+// ================= Conocimiento de puertos (modo real) =================
+const KB = {
+  21: ["FTP", "fail", "Transfiere archivos sin cifrar: el usuario y la contraseña viajan en texto plano."],
+  22: ["SSH", "review", "Acceso remoto por consola. Es seguro con llaves, pero no debería estar abierto si no lo usas."],
+  23: ["Telnet", "fail", "Acceso remoto sin cifrar. Debe estar desactivado."],
+  80: ["HTTP", "review", "Servidor web sin cifrar en este equipo."],
+  135: ["RPC de Windows", "review", "Servicio interno de Windows. Es normal en la red local, pero nunca debe verse desde Internet. Ha sido usado por gusanos como Blaster."],
+  139: ["NetBIOS", "review", "Protocolo antiguo para compartir archivos que expone el nombre del equipo. Casi nunca se necesita."],
+  443: ["HTTPS", "ok", "Servidor web cifrado."],
+  445: ["SMB (archivos compartidos)", "review", "Compartir archivos de Windows. Si queda expuesto fuera de la red local es muy peligroso: lo usó WannaCry."],
+  1433: ["SQL Server", "fail", "Base de datos accesible desde la red."],
+  3306: ["MySQL", "fail", "Base de datos accesible desde la red."],
+  3389: ["Escritorio remoto (RDP)", "fail", "Permite controlar el equipo a distancia. Es de los puertos más atacados con fuerza bruta."],
+  5040: ["Servicio de dispositivos de Windows (CDP)", "ok", "Servicio de Windows para conectar dispositivos cercanos."],
+  5432: ["PostgreSQL", "fail", "Base de datos accesible desde la red."],
+  5900: ["VNC", "fail", "Control remoto que suele tener contraseñas débiles."],
+  6379: ["Redis", "fail", "Base de datos en memoria; sin contraseña por defecto."],
+  7680: ["Optimización de distribución", "ok", "Windows Update comparte actualizaciones con otros equipos de la red."],
+  8080: ["Web alternativa / panel", "review", "Suele usarse para paneles de administración o servidores de prueba."],
+  8765: ["Centinela", "ok", "Este mismo servidor de Centinela. Solo responde a este equipo."],
+  27017: ["MongoDB", "fail", "Base de datos accesible desde la red."],
+};
+const KB_RED = {
+  62078: ["Sincronización de iPhone", "ok", "Servicio del iPhone o iPad para sincronizar con una computadora de la red local."],
+  8008: ["Google Cast", "ok", "Lo usan TV y Chromecast para recibir contenido desde el celular."],
+  8009: ["Google Cast (cifrado)", "ok", "Lo usan TV y Chromecast para recibir contenido desde el celular."],
+  9100: ["Impresión directa (RAW)", "review", "Cualquiera en la red puede mandar trabajos a la impresora sin contraseña."],
+  631: ["IPP (impresión en red)", "ok", "Protocolo estándar para imprimir por la red."],
+  554: ["Video de cámara (RTSP)", "review", "El video puede verse desde la red si la cámara no tiene una contraseña fuerte."],
+  5000: ["Panel web (NAS o UPnP)", "review", "Suele ser el panel de administración del equipo: protégelo con una contraseña fuerte."],
+  80: ["Panel web sin cifrar", "review", "El equipo tiene una página de administración sin cifrar: la contraseña viaja en texto plano dentro de tu red."],
+};
+// Un puerto abierto en OTRO equipo: Centinela lo ve, pero solo puede bloquear puertos de este PC
+function puertoRemoto(port, nombre) {
+  const k = KB_RED[port] || KB[port];
+  return { port, svc: k ? k[0] : "Puerto " + port, proc: "Otro equipo", status: k ? k[1] : "review", kbps: 0, idle: 0, remoto: true,
+    why: (k ? k[2] : "El equipo acepta conexiones en este puerto. Si no sabes qué servicio es, revísalo.").replace("en este equipo", "en ese equipo"),
+    fix: k && k[1] === "ok" ? "Sin acción, si reconoces el equipo." : `Ciérralo o protégelo en la configuración de ${nombre}. Si no lo usas, desactiva ese servicio en el equipo o en el router.`,
+    ref: "Detectado desde este PC" };
+}
+const TIPOS = {
+  celular: ["Celular o tableta", "phone"], pc: ["Computadora", "desktop"], servidor: ["Servidor", "server"], impresora: ["Impresora", "printer"],
+  tv: ["TV o reproductor", "tv"], camara: ["Cámara", "iot"], nas: ["Almacenamiento (NAS)", "nas"], consola: ["Consola de juegos", "device"],
+  iot: ["Dispositivo inteligente", "device"], desconocido: ["Dispositivo", "device"],
+};
+const marcaCorta = fab => (fab || "").replace(/[,.]?\s*(co\.?,?\s*ltd\.?|inc\.?|corporation|corp\.?|limited|ltd\.?|technologies|technology|electronics|communications|incorporated|gmbh|s\.a\.?|llc)\b.*$/i, "").trim().split(/\s+/).slice(0, 2).join(" ").replace(/^\w/, c => c.toUpperCase());
+// Adivina qué es cada equipo con lo que realmente se observó, y dice por qué
+function clasificar(e) {
+  const P = new Set(e.puertos || []), n = (e.nombre || "").toLowerCase(), fab = (e.fabricante || "").toLowerCase(), u = e.upnp || {};
+  const ux = `${u.tipo || ""} ${u.fabricante || ""} ${u.modelo || ""} ${u.nombre || ""}`.toLowerCase();
+  const extra = u.nombre || u.modelo ? [`Se anuncia por UPnP como «${[u.fabricante, u.modelo].filter(Boolean).join(" ") || u.nombre}».`] : [];
+  const es = (tipo, razon) => ({ tipo, razones: [razon, ...extra] });
+  if (/mediarenderer|television|\btv\b|roku|chromecast|bravia|webos|tizen|fire ?tv/.test(ux) || P.has(8008) || P.has(8009)) return es("tv", P.has(8008) || P.has(8009) ? "Tiene abierto Google Cast (8008/8009), típico de televisores y Chromecast." : "Se anuncia como reproductor multimedia.");
+  if (/printer|print/.test(ux) || P.has(9100) || P.has(631) || /epson|canon|brother|lexmark|xerox|ricoh|kyocera|hp inc/.test(fab)) return es("impresora", P.has(9100) || P.has(631) ? "Tiene abiertos puertos de impresión (9100 o 631)." : `Su fabricante (${e.fabricante}) hace impresoras.`);
+  if (P.has(554) || /camera|hikvision|dahua|ezviz|reolink|axis comm|imou/.test(ux + " " + fab)) return es("camara", P.has(554) ? "Transmite video por RTSP (554), como las cámaras de seguridad." : "Su fabricante hace cámaras.");
+  if (P.has(62078)) return es("celular", "Tiene abierto el puerto 62078, que usan iPhone y iPad para sincronizar.");
+  if (/iphone|ipad|android|galaxy|redmi|oppo|vivo|moto|pixel|oneplus|realme|honor|huawei-/.test(n)) return es("celular", `Su nombre en la red («${e.nombre}») es de un celular.`);
+  if (/synology|qnap|western digital|asustor/.test(fab + ux) || /\bnas\b/.test(n)) return es("nas", "Su fabricante o su nombre es de almacenamiento en red.");
+  if (P.has(3389) || (P.has(445) && P.has(135)) || /^(desktop|laptop|pc)-/.test(n)) return es("pc", P.has(3389) || P.has(445) ? "Tiene puertos de Windows abiertos (Escritorio remoto o carpetas compartidas)." : `Su nombre en la red («${e.nombre}») es de una computadora con Windows.`);
+  if (/playstation|xbox|nintendo|sony interactive/.test(fab + ux + n)) return es("consola", "Su fabricante o su nombre es de una consola.");
+  if (P.has(22)) return es("servidor", "Tiene SSH (22) abierto: suele ser un servidor o un equipo con Linux.");
+  if (e.macPrivada) return es("celular", "Usa una dirección MAC privada aleatoria, como hacen iPhone y Android por defecto.");
+  if (/apple|samsung|xiaomi|oppo|vivo|motorola|oneplus|realme|honor|huawei device|google/.test(fab)) return es("celular", `Su fabricante (${marcaCorta(e.fabricante)}) hace sobre todo celulares.`);
+  if (/espressif|tuya|shelly|sonoff|amazon|nest|ring|signify|philips/.test(fab)) return es("iot", `Su fabricante (${marcaCorta(e.fabricante)}) hace dispositivos inteligentes.`);
+  return es("desconocido", e.fabricante ? `Solo se conoce su fabricante: ${marcaCorta(e.fabricante)}.` : "No dio pistas suficientes para saber qué es.");
+}
+// Convierte lo observado de un equipo de la red en un equipo de la maqueta
+function equipoLan(e, pos) {
+  const c = clasificar(e), [tipoTxt, kind] = TIPOS[c.tipo];
+  const nombre = e.upnp?.nombre || e.nombre || (e.fabricante ? `${tipoTxt} ${marcaCorta(e.fabricante)}` : tipoTxt);
+  return { id: "lan" + e.ip, name: nombre, sub: e.ip, ip: e.ip, kind, tipoTxt, lan: e, clas: c, pos, privada: e.macPrivada, edge: VERDE,
+    ports: (e.puertos || []).map(p => puertoRemoto(p, nombre)) };
+}
+const WIN_RPC = ["lsass", "wininit", "services", "spoolsv", "svchost"];
+const FIX = {
+  fail: "Bloquéalo en el firewall si no lo usas, o permítelo solo desde equipos de confianza.",
+  review: "Confirma que lo necesitas. Si no, bloquéalo o desactiva el servicio.",
+  ok: "Sin acción.",
+};
+
+function classify(rp, st) {
+  const k = rp.port === serverPort ? KB[8765] : KB[rp.port];
+  let svc = k ? k[0] : (rp.proc ? `Programa ${rp.proc}` : "Desconocido");
+  let level = k ? k[1] : "review";
+  let why = k ? k[2] : `El programa «${rp.proc || "desconocido"}» está esperando conexiones en este puerto. Si no lo reconoces, investígalo.`;
+  if (!k && rp.port >= 49152 && WIN_RPC.includes(rp.proc)) {
+    svc = "Puerto dinámico de Windows"; level = "ok";
+    why = `Puerto temporal que Windows asigna a ${rp.proc}. Es normal y no está expuesto a Internet si el router no lo reenvía.`;
+  }
+  if (rp.exposicion === "local") {
+    level = "ok"; why += " Solo escucha en este mismo equipo (127.0.0.1), así que no se ve desde la red.";
+  }
+  const where = [...new Set((rp.addrs || []).map(a => ["::", "0.0.0.0"].includes(a) ? "todas las redes" : a))];
+  let status = rp.bloqueado ? "closed" : level;
+  if (!rp.bloqueado && st.timer != null) status = "timer";
+  return {
+    port: rp.port, svc, proc: `${rp.proc || "?"} (PID ${rp.pid})`, status, timer: st.timer,
+    conexiones: rp.conexiones, remotos: rp.remotos || [], exposicion: rp.exposicion, addrs: where,
+    idle: Math.round((Date.now() - (st.lastActive || startTime)) / 60000),
+    why, fix: rp.bloqueado ? "Bloqueado por Centinela en el Firewall de Windows." : FIX[level],
+    ref: rp.exposicion === "red" ? "Escucha en: " + where.join(", ") : "Solo local", real: true, base: level,
+  };
+}
+
+// ================= Módulos =================
+const modules = {
+  inicio: { name: "Inicio", engine: "Todo en un vistazo", intro: "El estado de este equipo y lo que hay que hacer primero, juntando lo que ve cada herramienta.", findings: [] },
+  ajustes: { name: "Ajustes", engine: "Usuarios · inicio · cierres", intro: "Protege Centinela con contraseña, decide si se abre solo con Windows y revisa quién entró y cuándo estuvo apagado.", findings: [] },
+  motor: { name: "Motor de detección", engine: "32 reglas · en segundo plano", intro: "Vigila este PC y tu red sin que tengas que abrir nada, une las señales relacionadas en incidentes y te avisa cuando algo es grave.", findings: [] },
+  red: { name: "Red 3D" },
+  inventario: { name: "Equipos y Wi-Fi", engine: "Inventario · redes cercanas", intro: "Guarda cada equipo que aparece en tu red para que sepas cuáles reconoces, y revisa las redes Wi-Fi de alrededor, las guardadas y las que imitan a otra.", findings: [] },
+  logs: { name: "Logs y ataques", engine: "Eventos de Windows", intro: "Busca fuerza bruta, cuentas nuevas, registros borrados, servicios sospechosos y alertas de Defender en este equipo.", findings: [] },
+  forense: { name: "Forense", engine: "Registro, tareas y archivos", intro: "Reconstruye lo que pasó en este equipo en los últimos días y marca lo sospechoso.", findings: [] },
+  salud: { name: "Chequeo de Windows", engine: "25 revisiones · solo lectura", intro: "Revisa la protección, el cifrado, las cuentas, los parches y las copias de seguridad de este PC, y busca programas desactualizados.", findings: [] },
+  procesos: { name: "Procesos y conexiones", engine: "Firmas digitales · en vivo", intro: "Muestra qué programas corren en este PC, desde dónde, si están firmados y con quién se conectan, y marca lo sospechoso.", findings: [] },
+  privacidad: { name: "Privacidad", engine: "Cámara, micrófono y extensiones", intro: "Muestra qué apps usaron la cámara, el micrófono y la ubicación, qué extensiones del navegador pueden leer lo que haces y cómo están los ajustes de privacidad de Windows.", findings: [] },
+  empresa: { name: "Empresa", engine: "Varios PC · historial · modo sala", intro: "Ve el estado de todos los PC con Centinela desde una carpeta compartida, la tendencia de este equipo y una vista para el monitor de la sala.", findings: [] },
+  basesdatos: { name: "Bases de datos", engine: "Escáner de red · análisis de archivos", intro: "Busca bases de datos abiertas, sin contraseña o sin parches en tu red, y revisa respaldos y exportaciones buscando contraseñas expuestas, tarjetas y datos personales.", findings: [] },
+  nube: { name: "Nube", engine: "AWS · Azure · Google · Microsoft 365", intro: "Revisa la configuración y los registros de tu nube sin conectarte a ella, y muestra qué servicios de nube se usan en este PC sin control.", findings: [] },
+  archivos: { name: "Análisis de archivos", engine: "16 firmas · en tu navegador", intro: "Suelta cualquier archivo y revisa, sin subirlo a ningún lado, si está disfrazado, si trae macros o código y si se comporta como malware.", findings: [] },
+  correo: { name: "Correos", engine: "SPF · DKIM · DMARC · adjuntos", intro: "Suelta un correo guardado o pega su código fuente: revisa si el remitente es falso, si los enlaces engañan y si los adjuntos son peligrosos.", findings: [] },
+  urls: { name: "URLs y QR", engine: "Análisis propio + jsQR", intro: "Detecta enlaces de phishing, dominios que imitan marcas y redirecciones escondidas.", findings: [] },
+  apk: { name: "Apps Android", engine: "Lector de APK + JSZip", intro: "Revisa permisos, componentes expuestos, modo depuración y claves escritas dentro de la app.", findings: [] },
+  docker: { name: "Contenedores", engine: "CIS Docker Benchmark", intro: "Revisa tu Dockerfile o docker-compose.yml antes de publicarlo.", findings: [] },
+  identidad: { name: "Identidad", engine: "WebAuthn y TOTP", intro: "Compara contraseña, código OTP y passkey con pruebas reales.", findings: [] },
+  lab: { name: "Laboratorio", engine: "Retos en el navegador", intro: "Ataca una tienda vulnerable y luego comprueba cómo se corrige.", findings: [] },
+};
+const GRUPOS = [["Monitoreo", ["inicio", "motor", "red", "inventario", "logs", "forense"]], ["Este equipo", ["salud", "procesos", "privacidad"]], ["Datos y nube", ["basesdatos", "nube"]], ["Empresa", ["empresa"]], ["Análisis", ["archivos", "correo", "urls", "apk", "docker"]], ["Práctica", ["identidad", "lab"]], ["Centinela", ["ajustes"]]];
+
+// ================= Estado =================
+let source = "demo", mode = "preguntar", speed = 1, selected = null, current = "red", listItems = [], tablaVista = "puertos";
+let devices = [], realInfo = null, realSig = "", apiOk = false, serverPort = 8765, equipoInfo = null, offline = false, lanInfo = null, escaneando = false;
+const startTime = Date.now();
+const realState = {};   // por puerto: { timer, lastActive, pending, warned }
+
+// ================= Registro de actividad =================
+const logEl = document.getElementById("log");
+const ETIQUETAS = {
+  "🛡️": ["INICIO", "info"], "🔌": ["SERVIDOR", "info"], "🖥️": ["CONEXIÓN", "info"], "🧪": ["LAB", "info"], "⚙️": ["AJUSTE", "info"],
+  "🚨": ["ALERTA", "bad"], "⚠️": ["AVISO", "warn"], "🛑": ["PERMISO", "warn"], "❓": ["PREGUNTA", "warn"], "🆕": ["NUEVO", "warn"],
+  "🔒": ["BLOQUEO", "ok"], "🔓": ["APERTURA", "warn"], "⏱️": ["TEMPORIZADOR", "warn"], "✅": ["REVISADO", "ok"],
+  "📜": ["LOGS", "info"], "🕵️": ["FORENSE", "info"], "🔗": ["URL", "info"], "📱": ["APK", "info"], "📦": ["CONTENEDOR", "info"], "🔑": ["IDENTIDAD", "info"],
+  "demo": ["SIMULACIÓN", "demo"], "📡": ["EQUIPO", "info"], "⚡": ["RESPUESTA", "ok"], "↩️": ["DESHACER", "warn"],
+};
+function log(icono, text) {
+  const t = new Date().toLocaleTimeString("es-PA", { hour12: false });
+  const [tag, tono] = ETIQUETAS[icono] || ["INFO", "info"];
+  const row = document.createElement("div"); row.className = "row";
+  row.innerHTML = `<time>${t}</time><span class="tag-${tono}">${tag}</span><span>${text}</span>`;
+  logEl.prepend(row);
+  if (!calm) row.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.23,1,.32,1)" });
+  while (logEl.children.length > 120) logEl.lastChild.remove();
+}
+
+// ================= Movimiento =================
+// Cifras que suben al aparecer por primera vez (solo la primera carga, no en cada actualización)
+function contar(el, hasta, sufijo = "") {
+  // El valor final se escribe siempre; la animación solo corre si la página se está viendo
+  el.innerHTML = hasta + sufijo;
+  if (calm || document.hidden || hasta === 0) return;
+  const ms = 650, t0 = performance.now();
+  el.dataset.anim = t0;
+  const paso = now => {
+    if (el.dataset.anim != t0) return;          // otra actualización la reemplazó
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.innerHTML = Math.round(hasta * e) + sufijo;
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+// Elementos nuevos entran en cascada corta (35 ms entre uno y otro, máximo 10)
+const ENTRAN = ".finding, .vtl .ev, .hop, .reto, .cmp > div, .evalcard, .pcard, .ports button, .tiles";
+function cascada(nodos) {
+  if (calm) return;
+  let i = 0;
+  for (const n of nodos) {
+    if (n.dataset.entro) continue;
+    n.dataset.entro = "1";
+    if (i >= 10) continue;
+    n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: i * 35, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" });
+    i++;
+  }
+}
+function entrar(el) { if (!calm) el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.23,1,.32,1)" }); }
+
+// ================= Indicadores =================
+function renderKpis(el, items) {
+  el.style.setProperty("--n", items.length);
+  const nuevo = el.children.length !== items.length;
+  if (nuevo) el.innerHTML = items.map((_, i) => `<div class="kpi"><div class="k"></div><div class="v"></div><div class="s"></div></div>`).join("");
+  items.forEach((it, i) => {
+    const c = el.children[i];
+    c.className = "kpi" + (it.lead ? " lead" : "") + (it.tono ? " " + it.tono : "");
+    c.querySelector(".k").textContent = it.k;
+    const v = c.querySelector(".v"), suf = it.suf ? `<small>${it.suf}</small>` : "";
+    if (typeof it.v === "number" && (nuevo || v.dataset.v === undefined || v.dataset.v === "–")) contar(v, it.v, suf);
+    else { v.dataset.anim = ""; v.innerHTML = (it.v ?? "–") + suf; }
+    v.dataset.v = it.v ?? "–";
+    const s = c.querySelector(".s"); s.textContent = it.s || ""; s.className = "s" + (it.sTono ? " " + it.sTono : "");
+  });
+}
+
+// ================= Escena 3D =================
+const escena = crearEscena(document.getElementById("scene"), {
+  etiquetas: document.getElementById("labels"), tip: document.getElementById("tip"), calma: calm,
+  alElegir: (d, p) => select(d, p),
+  alElegirEquipo: d => selectDevice(d),
+});
+function pintar(p) { p.estadoTxt = STATUS_TXT[p.status]; escena.pintar(p); }
+function construir(devs, links, attacks, vista) {
+  for (const d of devs) { d.tipoTxt ??= TIPO_EQUIPO[d.kind]; for (const p of d.ports) p.estadoTxt = STATUS_TXT[p.status]; }
+  escena.construir(devs, links, attacks, { vista });
+}
+document.getElementById("btnBuscar").onclick = () => escanearRed(true);
+document.getElementById("zReset").onclick = () => escena.vistaInicial(source === "real" ? "real" : "demo");
+document.getElementById("zIn").onclick = () => escena.zoom(.78);
+document.getElementById("zOut").onclick = () => escena.zoom(1.28);
+
+function setStatus(p, s) {
+  p.status = s; pintar(p);
+  if (s === "closed" && p.attack) escena.verAtaque(false);
+  refreshAll();
+}
+
+// ================= Acciones sobre puertos (demo o real) =================
+async function api(path, port) {
+  const r = await fetch(`/api/${path}?port=${port}`, { method: "POST", headers: { "X-Centinela": "1" } });
+  return r.json();
+}
+const dlg = document.getElementById("confirmar");
+function confirmar(titulo, texto, si = "Bloquear") {
+  document.getElementById("cTitulo").textContent = titulo;
+  document.getElementById("cTexto").textContent = texto;
+  document.getElementById("cSi").textContent = si;
+  dlg.returnValue = "no"; dlg.showModal();
+  return new Promise(ok => dlg.addEventListener("close", () => ok(dlg.returnValue === "si"), { once: true }));
+}
+async function doClose(d, p, why, preguntar = false) {
+  if (p.status === "closed") return;
+  if (!p.real) { setStatus(p, "closed"); p.kbps = 0; log("🔒", `Puerto ${p.port} (${p.svc}) cerrado en ${d.name}. ${why}`); return; }
+  if (preguntar && !(await confirmar(`¿Bloquear el puerto ${p.port}?`, `Se creará una regla en el Firewall de Windows. Las conexiones entrantes a ${p.svc} dejarán de funcionar. Puedes quitar el bloqueo cuando quieras.`))) return;
+  try {
+    const r = await api("cerrar", p.port);
+    if (r.ok) {
+      delete realState[p.port].timer; realState[p.port].pending = false;
+      log("🔒", `Puerto ${p.port} bloqueado en el Firewall de Windows. ${why}`); await poll(true);
+    } else if (r.needAdmin) {
+      p.needAdmin = r.cmd; log("🛑", `No se pudo cerrar el puerto ${p.port}: Centinela necesita permisos de administrador.`); renderPanel();
+    } else log("⚠️", `Error al cerrar el puerto ${p.port}: ${esc(r.error)}`);
+  } catch { log("⚠️", "No hay conexión con el servidor de Centinela."); }
+}
+async function doReopen(d, p) {
+  if (!p.real) { p.timer = 600; setStatus(p, "timer"); log("🔓", `Puerto ${p.port} en ${d.name} abierto temporalmente por 10 minutos.`); return; }
+  try {
+    const r = await api("abrir", p.port);
+    if (r.ok) { log("🔓", `Se quitó el bloqueo del puerto ${p.port} en el firewall.`); await poll(true); }
+    else if (r.needAdmin) { p.needAdmin = r.cmd; renderPanel(); }
+  } catch { log("⚠️", "No hay conexión con el servidor de Centinela."); }
+}
+function schedule(d, p, secs) {
+  if (p.real) { realState[p.port].timer = secs; realState[p.port].pending = false; realState[p.port].warned = false; }
+  p.timer = secs; p.pending = false; p.warned = false; setStatus(p, "timer");
+  log("⏱️", `Puerto ${p.port} en ${d.name}: se cerrará en ${secs / 60} minutos.`);
+}
+function cancelTimer(d, p) {
+  if (p.real) { delete realState[p.port].timer; realState[p.port].pending = false; p.timer = null; setStatus(p, p.base); }
+  else setStatus(p, "ok");
+  log("✅", `Puerto ${p.port} en ${d.name} marcado como revisado.`);
+}
+
+// ================= Inspector (columna derecha de Red 3D) =================
+const panel = document.getElementById("panel");
+function animatePanel() { for (const c of panel.children) entrar(c); }
+function select(d, p) {
+  selected = { d, p }; escena.seleccionar(p); escena.enfocar(d);
+  renderPanel(); animatePanel(); renderTabla();
+}
+function selectDevice(d) {
+  selected = { d, p: null }; escena.seleccionar(null); escena.enfocar(d);
+  renderPanel(); animatePanel(); renderTabla();
+}
+function deseleccionar() { selected = null; escena.seleccionar(null); escena.vistaInicial(source === "real" ? "real" : "demo"); renderPanel(); animatePanel(); renderTabla(); }
+
+function kvEquipo() {
+  if (source !== "real" || !equipoInfo) {
+    const puertos = devices.flatMap(d => d.ports).length;
+    return `<div class="insp-sec"><h3>Red de ejemplo</h3><dl class="kv"><dt>Equipos</dt><dd>${devices.length}</dd><dt>Puertos</dt><dd>${puertos}</dd><dt>Datos</dt><dd>Simulados</dd></dl>
+      <p class="muted" style="margin:12px 0 0">Cambia a <b style="color:var(--text)">Mi PC</b> para ver tu equipo y tu router reales.</p></div>`;
+  }
+  const pc = equipoInfo.pc || {}, rt = equipoInfo.router || {};
+  const forma = { laptop: "Laptop", escritorio: "PC de escritorio", servidor: "Servidor" }[pc.forma] || "Equipo";
+  return `<div class="insp-sec"><h3>Este equipo</h3><dl class="kv">
+      <dt>Tipo</dt><dd>${forma}</dd><dt>Modelo</dt><dd>${esc(nombreModelo(pc) || "—")}</dd><dt>Sistema</dt><dd>${esc(pc.sistema || "—")}</dd>
+      <dt>Procesador</dt><dd>${esc(pc.procesador || "—")}</dd><dt>Memoria</dt><dd>${pc.memoriaGB ? pc.memoriaGB + " GB" : "—"}</dd><dt>IP</dt><dd>${esc(realInfo?.ip || "—")}</dd></dl></div>
+    <div class="insp-sec"><h3>Router</h3><dl class="kv">
+      <dt>Modelo</dt><dd>${esc([rt.fabricante, rt.modelo].filter(Boolean).join(" ") || rt.nombre || "No identificado")}</dd>
+      <dt>IP</dt><dd>${esc(rt.ip || "—")}</dd><dt>MAC</dt><dd>${esc(macRouter() || "—")}</dd>
+      <dt>Identificado</dt><dd>${esc(rt.fuente || "No respondió a UPnP ni mostró su modelo")}</dd></dl></div>`;
+}
+
+function seccionRed() {
+  const lan = devices.filter(d => d.lan);
+  const porTipo = Object.entries(lan.reduce((a, d) => (a[d.tipoTxt] = (a[d.tipoTxt] || 0) + 1, a), {})).map(([t, n]) => `<span class="chip">${n} · ${esc(t)}</span>`).join("");
+  if (source !== "real") return `<div class="insp-sec"><h3>Equipos de la red de ejemplo</h3><div class="chips">${porTipo}</div></div>`;
+  const boton = `<button class="btn" id="buscar" ${escaneando ? "disabled" : ""} style="margin-top:12px">${escaneando ? "Buscando equipos…" : "Buscar equipos de nuevo"}</button>`;
+  if (escaneando && !lanInfo) return `<div class="insp-sec"><h3>Tu red local</h3><p class="muted" style="margin:0">Buscando los equipos conectados a tu red. Tarda unos 15 segundos.</p></div>`;
+  if (!lanInfo) return `<div class="insp-sec"><h3>Tu red local</h3>${boton}</div>`;
+  const soloRouter = !lan.length;
+  return `<div class="insp-sec"><h3>Tu red local · ${esc(lanInfo.red)}</h3>
+    ${soloRouter ? `<div class="bloque" style="margin-top:0"><h3>Solo respondió el router</h3><p>Se preguntó a las 254 direcciones de tu red y ningún otro equipo contestó. Si hay celulares u otros equipos conectados, lo más probable es que el router los <b style="color:var(--text)">aísle entre sí</b> («aislamiento Wi-Fi» o «AP isolation»), o que estén en otra red (datos móviles o red de invitados).</p><p style="margin-top:8px">Para verlos: revisa en el celular que esté en esta misma Wi-Fi, o desactiva el aislamiento en la configuración del router.</p></div>`
+      : `<div class="chips">${porTipo}</div>`}
+    <p class="muted" style="margin:10px 0 0;font-size:12px">Revisada a las ${esc(lanInfo.hora)}. El tipo de cada equipo es una estimación: abre uno para ver por qué.</p>${boton}</div>`;
+}
+function panelEquipo(d) {
+  const e = d.lan, pc = equipoInfo?.pc, rt = equipoInfo?.router;
+  let datos = "", razones = "";
+  if (e) {
+    datos = `<dt>IP</dt><dd>${esc(e.ip)}</dd><dt>MAC</dt><dd>${esc(e.mac || "—")}${e.macPrivada ? " (privada)" : ""}</dd><dt>Fabricante</dt><dd>${esc(e.fabricante || (e.macPrivada ? "Oculto por la MAC privada" : "No identificado"))}</dd>
+      <dt>Nombre en la red</dt><dd>${esc(e.nombre || "—")}</dd>${e.upnp?.modelo || e.upnp?.nombre ? `<dt>Se anuncia como</dt><dd>${esc([e.upnp.fabricante, e.upnp.modelo, e.upnp.nombre].filter(Boolean).join(" · "))}</dd>` : ""}`;
+    razones = `<div class="bloque"><h3>Por qué parece ${esc(d.tipoTxt.toLowerCase())}</h3><p>${d.clas.razones.map(esc).join(" ")}</p></div>`;
+  } else if (d.id === "pc") {
+    datos = `<dt>Modelo</dt><dd>${esc(nombreModelo(pc) || "—")}</dd><dt>Sistema</dt><dd>${esc(pc?.sistema || "—")}</dd><dt>Procesador</dt><dd>${esc(pc?.procesador || "—")}</dd><dt>Memoria</dt><dd>${pc?.memoriaGB ? pc.memoriaGB + " GB" : "—"}</dd><dt>IP</dt><dd>${esc(d.ip || "—")}</dd>`;
+  } else if (d.id === "gw" && rt) {
+    datos = `<dt>Modelo</dt><dd>${esc([rt.fabricante, rt.modelo].filter(Boolean).join(" ") || "No identificado")}</dd><dt>IP</dt><dd>${esc(rt.ip)}</dd><dt>MAC</dt><dd>${esc(macRouter() || "—")}</dd><dt>Identificado por</dt><dd>${esc(rt.fuente || "—")}</dd>`;
+  } else if (d.kind === "node") {
+    datos = `<dt>IP</dt><dd>${esc(d.ipReal)}</dd><dt>Programas</dt><dd>${esc(d.procesos.join(", ") || "—")}</dd><dt>Puertos</dt><dd>${esc(d.puertos.join(", ") || "—")}</dd><dt>Conexiones</dt><dd>${d.conexiones}</dd><dt>Red</dt><dd>${d.privada ? "Local" : "Internet"}</dd>`;
+  } else datos = `<dt>IP</dt><dd>${esc(d.ip || "—")}</dd>`;
+  const ordenados = [...d.ports].sort((a, b) => ORDEN[a.status] - ORDEN[b.status]);
+  panel.innerHTML = `<button class="volver" id="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Volver a la lista</button>
+    <div class="pd-h"><div><h2 style="font-size:19px">${esc(d.name)}</h2><span class="st">${esc(d.tipoTxt || TIPO_EQUIPO[d.kind])}${e ? " (estimado)" : ""}</span></div></div>
+    <dl class="kv">${datos}</dl>${razones}
+    <div class="insp-sec"><h3>Puertos abiertos</h3>${ordenados.length ? `<div class="ports" style="margin-top:0">${ordenados.map((p, i) => `<button data-i="${i}"><span class="pi"><span class="punto" style="background:${INK[p.status]}"></span><span><b>${p.port}</b>${esc(p.svc)}</span></span>${pill(p.status)}</button>`).join("")}</div>`
+      : `<p class="muted" style="margin:0">${e || d.id === "gw" ? "Ninguno de los 15 puertos comunes que revisa Centinela está abierto." : "No escucha conexiones."}</p>`}</div>`;
+  panel.querySelector("#back").onclick = deseleccionar;
+  panel.querySelectorAll(".ports button").forEach(b => b.onclick = () => select(d, ordenados[b.dataset.i]));
+}
+
+function renderPanel() {
+  if (current !== "red") return;
+  if (selected && !devices.includes(selected.d)) selected = null;
+  if (selected && !selected.p) { panelEquipo(selected.d); return; }
+  if (!selected) {
+    const all = devices.flatMap(d => d.ports.map(p => ({ d, p }))).filter(x => ["fail", "timer", "review"].includes(x.p.status))
+      .sort((a, b) => ORDEN[a.p.status] - ORDEN[b.p.status]);
+    const adminNote = source === "real" && realInfo && !realInfo.admin
+      ? `<div class="bloque" style="margin-top:14px"><h3>Sin permisos de administrador</h3><p>Centinela ve tus puertos, pero para bloquearlos abre <b style="color:var(--text)">iniciar-admin.cmd</b>.</p></div>` : "";
+    panel.innerHTML = `<div class="insp-h"><h2>Atención requerida</h2><span class="cnt">${all.length}</span></div>
+      <p class="muted" style="margin:6px 0 0">Puertos con fallo, con cierre programado o por revisar. Elige uno para ver qué pasa y cómo arreglarlo.</p>${adminNote}
+      <div class="ports">${all.map(({ d, p }, i) => `<button data-i="${i}"><span class="pi"><span class="punto" style="background:${INK[p.status]}"></span><span><b>${p.port}</b>${esc(p.svc)}<small>${esc(d.name)}</small></span></span><span class="lt" data-i="${i}">${p.status === "timer" ? fmt(p.timer) : p.status === "fail" ? ALERTA : ""}</span></button>`).join("") || '<div class="box ok" style="margin:0">Todo en orden: ningún puerto necesita atención.</div>'}</div>
+      ${seccionRed()}${kvEquipo()}`;
+    panel.querySelectorAll(".ports button").forEach(b => b.onclick = () => select(all[b.dataset.i].d, all[b.dataset.i].p));
+    panel.querySelector("#buscar")?.addEventListener("click", () => escanearRed(true));
+    listItems = all;
+    return;
+  }
+  const { d, p } = selected;
+  const modeTxt = { avisar: "Al llegar a 0 solo se registrará un aviso.", preguntar: "Al llegar a 0 te pediremos confirmación.", auto: "Al llegar a 0 se cerrará sin preguntar." }[mode];
+  const timerHtml = p.status === "timer" ? `<div class="bloque tiempo"><h3>Se cierra automáticamente en</h3><div class="reloj" id="tm">${fmt(p.timer)}</div><p>${modeTxt}</p></div>` : "";
+  const ask = p.pending ? `<div class="bloque tiempo"><h3>El tiempo terminó</h3><p>¿Cerrar el puerto ${p.port} ahora?</p></div>` : "";
+  const admin = p.needAdmin ? `<div class="bloque alerta"><h3>Se necesita permiso de administrador</h3><p>Abre <b>iniciar-admin.cmd</b> y vuelve a intentarlo, o copia este comando en PowerShell como administrador:</p><code>${esc(p.needAdmin)}</code><button class="btn" id="copiar" style="margin-top:10px">Copiar comando</button></div>` : "";
+  const traffic = p.real
+    ? `<dt>Expuesto</dt><dd>${p.exposicion === "red" ? "A la red (" + esc(p.addrs.join(", ")) + ")" : "Solo este equipo"}</dd><dt>Conexiones</dt><dd>${p.conexiones} activas${p.remotos.length ? " · " + esc(p.remotos.join(", ")) : ""}</dd>`
+    : `<dt>Tráfico</dt><dd>${p.kbps} kbps</dd>`;
+  panel.innerHTML = `
+    <button class="volver" id="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Volver a la lista</button>
+    <div class="pd-h"><span class="pd-num">${p.port}</span><div><h2>${esc(p.svc)}</h2>${pill(p.status)}</div></div>
+    ${ask}${admin}${timerHtml}
+    <dl class="kv"><dt>Equipo</dt><dd>${esc(d.name)}</dd><dt>IP</dt><dd>${esc(d.ip || "—")}</dd><dt>Proceso</dt><dd>${esc(p.proc)}</dd>
+      ${traffic}<dt>Sin uso</dt><dd>${p.status === "closed" ? "—" : p.idle + " min"}</dd>${p.ref ? `<dt>Referencia</dt><dd>${esc(p.ref)}</dd>` : ""}</dl>
+    <div class="bloque ${p.status === "fail" ? "alerta" : ""}"><h3>Qué pasa</h3><p>${esc(p.why)}</p></div>
+    <div class="bloque"><h3>Cómo arreglarlo</h3><p>${esc(p.fix)}</p></div>
+    ${p.remoto ? `<div class="bloque tiempo"><h3>Este puerto está en otro equipo</h3><p>Centinela solo puede bloquear puertos de este PC. Ciérralo en la configuración de ${esc(d.name)} o en el router.</p></div><div class="acc"><button class="btn" id="verEquipo">Ver el equipo</button></div>` : `<div class="acc">${p.status === "closed" ? `<button class="btn primary" id="reopen">${p.real ? "Quitar el bloqueo" : "Volver a abrir por 10 min"}</button>` : `
+      <button class="btn danger" id="close">${p.real ? "Bloquear ahora en el firewall" : "Cerrar ahora"}</button>
+      <div class="dos"><button class="btn" id="t5">Cerrar en 5 min</button><button class="btn" id="t10">Cerrar en 10 min</button></div>
+      <button class="btn" id="ignore">${p.status === "timer" ? "Cancelar el cierre programado" : "Marcar como revisado"}</button>`}</div>`}`;
+  const q = id => panel.querySelector(id);
+  q("#back").onclick = deseleccionar;
+  if (q("#close")) q("#close").onclick = () => { p.pending = false; doClose(d, p, "Cerrado manualmente.", true); };
+  if (q("#t5")) q("#t5").onclick = () => schedule(d, p, 300);
+  if (q("#t10")) q("#t10").onclick = () => schedule(d, p, 600);
+  if (q("#ignore")) q("#ignore").onclick = () => cancelTimer(d, p);
+  if (q("#reopen")) q("#reopen").onclick = () => doReopen(d, p);
+  if (q("#verEquipo")) q("#verEquipo").onclick = () => selectDevice(d);
+  if (q("#copiar")) q("#copiar").onclick = async () => { try { await navigator.clipboard.writeText(p.needAdmin); q("#copiar").textContent = "Copiado"; } catch { q("#copiar").textContent = "Selecciónalo y cópialo"; } };
+}
+
+// ================= Indicadores y hallazgo principal de Red 3D =================
+const connHistory = [];
+function currentConnections() {
+  if (source === "real") return devices.reduce((a, d) => a + (d.conexiones || 0), 0) + devices.flatMap(d => d.ports).reduce((a, p) => a + (p.conexiones || 0), 0);
+  const kbps = devices.flatMap(d => d.ports).filter(p => p.status !== "closed").reduce((a, p) => a + (p.kbps || 0), 0);
+  return Math.round(kbps / 60 + 8 + Math.random() * 6);
+}
+function pushConnections() { connHistory.push(currentConnections()); while (connHistory.length > 40) connHistory.shift(); }
+function renderResumen() {
+  const all = devices.flatMap(d => d.ports.map(p => ({ d, p }))), ports = all.map(x => x.p);
+  const c = s => ports.filter(p => p.status === s).length;
+  const open = ports.filter(p => p.status !== "closed").length;
+  const score = Math.max(0, Math.min(100, 100 - c("fail") * 15 - c("review") * 4 - c("timer") * 2));
+  const tone = score >= 80 ? "ok" : score >= 55 ? "warn" : "bad";
+  const fails = all.filter(x => x.p.status === "fail"), timers = all.filter(x => x.p.status === "timer").sort((a, b) => a.p.timer - b.p.timer);
+  const expuestos = ports.filter(p => p.exposicion === "red").length;
+  const conn = connHistory.at(-1) ?? 0;
+  renderKpis(document.getElementById("kpisRed"), [
+    { k: "Puntaje de seguridad", v: score, suf: "/100", lead: true, s: { ok: "Buen estado", warn: "Hay cosas por revisar", bad: "Riesgo alto" }[tone], sTono: tone === "ok" ? "ok" : tone },
+    { k: "Puertos abiertos", v: open, s: source === "real" ? `${expuestos} a la red · ${open - expuestos} solo locales` : `en ${devices.filter(d => d.ports.length).length} equipos` },
+    { k: "Con fallo", v: fails.length, tono: fails.length ? "bad" : "", s: fails.length ? fails.slice(0, 4).map(x => x.p.port).join(", ") : "Ninguno", sTono: fails.length ? "" : "ok" },
+    { k: "Cierres programados", v: timers.length, s: timers.length ? `El próximo en ${fmt(timers[0].p.timer)}` : "Ninguno" },
+    { k: "Conexiones activas", v: conn, s: source === "real" ? `${devices.filter(d => d.kind === "node").length} destinos remotos` : "Simulación" },
+  ]);
+  // El hallazgo que más importa, en una frase
+  const h = document.getElementById("hallazgo");
+  if (offline) h.innerHTML = "Sin conexión con el servidor de Centinela. Se muestran los últimos datos recibidos.";
+  else if (fails.length) {
+    const top = fails.find(x => x.p.attack) || fails[0];
+    h.innerHTML = `<b>${plural(fails.length, "puerto con fallo", "puertos con fallo")}</b> en ${plural(new Set(fails.map(x => x.d)).size, "equipo", "equipos")}. El más urgente: <b>${esc(top.p.svc)} (${top.p.port})</b> en ${esc(top.d.name)}${top.p.attack ? ", que está recibiendo un ataque de fuerza bruta" : ""}.`;
+  } else if (timers.length) h.innerHTML = `Sin fallos abiertos. ${plural(timers.length, "cierre programado", "cierres programados")}; el próximo en <b>${fmt(timers[0].p.timer)}</b>.`;
+  else if (c("review")) h.innerHTML = `Sin fallos abiertos. ${plural(c("review"), "puerto por revisar", "puertos por revisar")}.`;
+  else h.innerHTML = "Todo en orden: ningún puerto con fallo ni por revisar.";
+  // Frescura de los datos
+  document.getElementById("fresco").innerHTML = source === "real" && realInfo
+    ? `<span class="vivo anim${offline ? " mal" : ""}"></span>${offline ? "Sin conexión" : "Actualizado " + esc(realInfo.hora)}`
+    : `<span class="vivo off"></span>Datos de ejemplo`;
+}
+
+function refreshAll() {
+  const ports = devices.flatMap(d => d.ports);
+  const c = s => ports.filter(p => p.status === s).length;
+  document.getElementById("stats").innerHTML = ["ok", "review", "timer", "fail", "closed"].map(s => `<span><span class="punto" style="background:${INK[s]}"></span><b>${c(s)}</b>${STATUS_TXT[s]}</span>`).join("");
+  renderResumen(); renderNav(); renderAlcance(); renderTabla();
+  if (current === "red") renderPanel();
+}
+
+// ================= Barra lateral =================
+const nav = document.getElementById("nav");
+function counts(key) {
+  if (key === "red") return devices.flatMap(d => d.ports).filter(p => p.status === "fail").length;
+  return modules[key].findings.filter(f => f.sev === "critica" || f.sev === "alta").length;
+}
+function renderNav() {
+  nav.innerHTML = GRUPOS.map(([g, keys]) => `<div class="grupo"><span>${g}</span>${keys.map(k => {
+    const c = counts(k), on = k === current;
+    return `<button data-k="${k}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}>${icon(k)}<span class="nl">${modules[k].name}</span>${c ? `<span class="cuenta" title="${c} ${c === 1 ? "hallazgo grave" : "hallazgos graves"}">${c}</span>` : ""}</button>`;
+  }).join("")}</div>`).join("");
+  nav.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.k));
+}
+// MAC del router: la del escaneo si existe; nunca la vacía 00-00-00…
+const macRouter = () => [(lanInfo?.equipos || []).find(e => e.esRouter)?.mac, equipoInfo?.router?.mac].find(m => m && !/^00-00-00-00-00-00$/.test(m)) || "";
+function nombreModelo(pc) {
+  if (!pc?.modelo) return "";
+  const marca = { asus: "ASUS", hewlett: "HP", hp: "HP", dell: "Dell", lenovo: "Lenovo", acer: "Acer", "micro-star": "MSI", msi: "MSI", apple: "Apple", samsung: "Samsung", microsoft: "Microsoft", gigabyte: "Gigabyte", huawei: "Huawei" };
+  const fab = Object.entries(marca).find(([k]) => (pc.fabricante || "").toLowerCase().includes(k))?.[1] || (pc.fabricante || "").split(" ")[0];
+  let m = pc.modelo.split("_")[0].replace(/\s+[A-Z]{2}\d{3}[A-Z0-9]*$/, "").trim();
+  if (fab && !m.toLowerCase().startsWith(fab.toLowerCase())) m = `${fab} ${m}`;
+  return m;
+}
+function renderAlcance() {
+  const el = document.getElementById("alcance");
+  if (source === "real" && realInfo) {
+    const pc = equipoInfo?.pc, forma = { laptop: "Laptop", escritorio: "PC de escritorio", servidor: "Servidor" }[pc?.forma] || "Equipo";
+    el.innerHTML = `<span class="estado"><span class="vivo anim${offline ? " mal" : ""}"></span>${offline ? "Sin conexión" : "En línea"}</span><b>${esc(realInfo.equipo)}</b><small>${forma}${pc ? " · " + esc(nombreModelo(pc)) : ""}</small>`;
+  } else {
+    el.innerHTML = `<span class="estado"><span class="vivo off"></span>Demo</span><b>Red de ejemplo</b><small>${devices.length} equipos simulados</small>`;
+  }
+  const sv = document.getElementById("servidor");
+  sv.innerHTML = apiOk
+    ? `<span>Servidor local <b>conectado</b></span>${realInfo && !realInfo.admin ? '<span class="warn">Sin permisos de administrador: abre iniciar-admin.cmd para bloquear puertos.</span>' : realInfo?.admin ? "<span>Con permisos de administrador</span>" : ""}`
+    : `<span>Servidor local <b>no encontrado</b></span><span>Abre servidor.ps1 para leer tu PC.</span>`;
+}
+
+// ================= Tablas bajo la maqueta =================
+let tableRows = [];
+function renderTabla() {
+  const real = source === "real" && realInfo;
+  const nodos = devices.filter(d => d.kind === "node");
+  document.getElementById("nPuertos").textContent = devices.flatMap(d => d.ports).length;
+  document.getElementById("nConex").textContent = real ? nodos.length : "—";
+  document.getElementById("nEquipos").textContent = devices.filter(d => d.kind !== "node").length;
+  document.getElementById("tblLive").innerHTML = real ? `<span class="vivo anim"></span>En vivo` : "Simulación";
+  const t = document.getElementById("tabla"), sel = selected && selected.p;
+  if (tablaVista === "puertos") {
+    tableRows = devices.flatMap(d => d.ports.map(p => ({ d, p }))).sort((a, b) => ORDEN[a.p.status] - ORDEN[b.p.status] || a.p.port - b.p.port);
+    const uso = p => p.real ? plural(p.conexiones, "conexión", "conexiones") : p.status === "closed" ? "—" : `${p.kbps} kbps`;
+    const expo = p => p.real ? (p.exposicion === "red" ? "A la red" : "Solo local") : p.status === "closed" ? "—" : "Red";
+    t.innerHTML = `<thead><tr><th class="num">Puerto</th><th>Servicio</th><th>Equipo</th><th>Proceso</th><th>Expuesto</th><th class="num">Uso</th><th>Estado</th></tr></thead><tbody>` +
+      (tableRows.map(({ d, p }, i) => `<tr class="click${p === sel ? " sel" : ""}" data-i="${i}" tabindex="0"><td class="num"><b>${p.port}</b></td><td>${esc(p.svc)}</td><td>${esc(d.name)}</td><td class="m">${esc(p.proc)}</td><td>${expo(p)}</td><td class="num">${uso(p)}</td><td>${pill(p.status)}${p.status === "timer" && p.timer != null ? `<span class="m" style="margin-left:8px;color:var(--pill-info)">${fmt(p.timer)}</span>` : ""}</td></tr>`).join("")
+        || `<tr><td colspan="7" class="vacio">No hay puertos escuchando.</td></tr>`) + "</tbody>";
+  } else if (tablaVista === "conexiones") {
+    t.innerHTML = `<thead><tr><th>Destino</th><th>Programas</th><th>Puertos remotos</th><th class="num">Conexiones</th><th>Red</th></tr></thead><tbody>` +
+      (real ? nodos.map(n => `<tr><td class="m"><b>${esc(n.ipReal)}</b></td><td>${esc(n.procesos.join(", ") || "—")}</td><td class="m">${esc(n.puertos.join(", ") || "—")}</td><td class="num">${n.conexiones}</td><td>${n.privada ? '<span class="st st-ok">Red local</span>' : '<span class="st st-timer">Internet</span>'}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">No hay conexiones activas hacia afuera.</td></tr>`
+        : `<tr><td colspan="5" class="vacio">La red de ejemplo no tiene conexiones reales. Cambia a «Mi PC» para ver las de tu equipo.</td></tr>`) + "</tbody>";
+  } else {
+    const eq = devices.filter(d => d.kind !== "node");
+    const peor = d => d.ports.reduce((m, p) => ORDEN[p.status] < ORDEN[m] ? p.status : m, "ok");
+    const selD = selected && !selected.p ? selected.d : null;
+    t.innerHTML = `<thead><tr><th>Equipo</th><th>Tipo</th><th>Fabricante</th><th>IP</th><th>MAC</th><th class="num">Puertos</th><th>Estado</th></tr></thead><tbody>` +
+      eq.map(d => `<tr class="click${d === selD ? " sel" : ""}" data-d="${d.id}" tabindex="0"><td><b>${esc(d.name)}</b></td><td>${esc(d.tipoTxt || TIPO_EQUIPO[d.kind])}</td><td>${esc(d.lan ? marcaCorta(d.lan.fabricante) || (d.lan.macPrivada ? "MAC privada" : "—") : d.vendor || (d.id === "pc" ? marcaCorta(equipoInfo?.pc?.fabricante) : "—") || "—")}</td><td class="m">${esc(d.ip || "—")}</td><td class="m">${esc(d.lan?.mac || (d.id === "gw" ? macRouter() : "") || "—")}</td><td class="num">${d.ports.length}</td><td>${d.ports.length ? pill(peor(d)) : '<span class="st">Sin puertos abiertos</span>'}</td></tr>`).join("") + "</tbody>";
+  }
+}
+const tablaEl = document.getElementById("tabla");
+tablaEl.addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-i], tr[data-d]"); if (!tr) return;
+  if (tr.dataset.i != null) { const r = tableRows[tr.dataset.i]; select(r.d, r.p); }
+  else { const d = devices.find(x => x.id === tr.dataset.d); if (d) selectDevice(d); }
+});
+tablaEl.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.click")) { e.preventDefault(); e.target.click(); } });
+document.querySelectorAll("#tabsRed button").forEach(b => b.onclick = () => {
+  tablaVista = b.dataset.t;
+  document.querySelectorAll("#tabsRed button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+  renderTabla(); cascada(tablaEl.querySelectorAll("tbody tr"));
+});
+
+// ================= Módulos de análisis =================
+const redview = document.getElementById("redview"), modview = document.getElementById("modview");
+function show(k) {
+  if (k === current && k !== "red") return;
+  current = k; renderNav();
+  const is3d = k === "red";
+  redview.hidden = !is3d; modview.hidden = is3d;
+  escena.activar(is3d);
+  if (is3d) { renderPanel(); entrar(redview); return; }
+  const m = modules[k];
+  modview.innerHTML = `
+    <header class="titulo"><div><h1><span class="hi">${icon(k)}</span>${m.name}</h1><p class="sub" id="modsub">${esc(m.intro)}</p></div>
+      <div class="acciones"><span class="chip">${esc(m.engine)}</span></div></header>
+    <div class="kpis" id="kpisMod" style="margin-top:var(--gap)" hidden></div>
+    <div class="rejilla-mod" style="margin-top:var(--gap)"><div id="modroot"></div>
+      <aside class="card inspector" id="modpanel" aria-live="polite"><div class="insp-h"><h2>Resumen</h2></div><p class="muted" style="margin:6px 0 0">Todavía no hay resultados. Cada hallazgo dice su gravedad, qué pasa, cómo arreglarlo y su referencia (OWASP, CIS o MITRE).</p></aside></div>`;
+  entrar(modview);
+  const root = modview.querySelector("#modroot"), mpanel = modview.querySelector("#modpanel");
+  new MutationObserver(() => requestAnimationFrame(() => cascada(root.querySelectorAll(ENTRAN)))).observe(root, { childList: true, subtree: true });
+  const ctx = {
+    root, panel: mpanel, log, confirmar, ir: k => show(k),
+    api: async path => { const r = await fetch("/api/" + path, { headers: { "X-Centinela": "1" }, cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); },
+    done: (findings, meta = {}) => {
+      if (current !== k) return;
+      m.findings = findings; renderNav();
+      mpanel.innerHTML = UI.summaryHTML(meta.title || "Resumen", meta.sub || "", findings, meta.extra || "");
+      for (const c of mpanel.children) entrar(c);
+      const t = UI.tally(findings), graves = (t.critica || 0) + (t.alta || 0);
+      const kpis = meta.kpis || [
+        { k: "Hallazgos", v: findings.length, lead: true, s: findings.length ? "en este análisis" : "Sin problemas", sTono: findings.length ? "" : "ok" },
+        { k: "Críticos", v: t.critica || 0, tono: t.critica ? "bad" : "" }, { k: "Altos", v: t.alta || 0, tono: t.alta ? "warn" : "" },
+        { k: "Medios", v: t.media || 0 }, { k: "Bajos", v: t.baja || 0 },
+      ];
+      const kel = modview.querySelector("#kpisMod"); kel.hidden = false; renderKpis(kel, kpis);
+      const top = UI.sortFindings(findings)[0];
+      modview.querySelector("#modsub").innerHTML = meta.finding || (findings.length
+        ? `<b>${plural(findings.length, "hallazgo", "hallazgos")}</b>${graves ? `, ${graves} ${graves === 1 ? "grave" : "graves"}` : ""}. El más importante: <b>${esc(top.t)}</b>.`
+        : esc(meta.sub || "Sin hallazgos."));
+    },
+  };
+  import(`./modulos/${k}.js`).then(mod => { if (current === k) return mod.render(ctx); })
+    .catch(e => { root.innerHTML = `<div class="box bad">No se pudo cargar el módulo: ${esc(e.message)}</div>`; });
+}
+
+// ================= Fuente de datos: demo o PC real =================
+const sourceTag = document.getElementById("sourceTag");
+function loadDemo() {
+  devices = [...demoDevices(), ...demoLan()];
+  construir(devices, demoLinks, [["inet", "db"]], "demo");
+  sourceTag.innerHTML = '<span class="vivo off"></span>Red de ejemplo: datos simulados';
+  connHistory.length = 0; for (let i = 0; i < 20; i++) pushConnections();
+  selected = null; escena.seleccionar(null); refreshAll();
+}
+
+const isPrivate = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|fe80|fd)/i.test(ip);
+function realDevices(info) {
+  const ports = info.puertos.map(rp => {
+    const st = realState[rp.port] ??= {};
+    if (rp.conexiones > 0) st.lastActive = Date.now();
+    if (rp.bloqueado) { delete st.timer; st.pending = false; }
+    return classify(rp, st);
+  });
+  const pc = equipoInfo?.pc, rt = equipoInfo?.router;
+  const kind = pc?.forma === "laptop" ? "laptop" : pc?.forma === "servidor" ? "server" : "desktop";
+  const routerNombre = [rt?.fabricante, rt?.modelo].filter(Boolean).join(" ") || rt?.nombre || "Router";
+  const devs = [
+    { id: "pc", name: info.equipo, sub: [nombreModelo(pc), info.ip].filter(Boolean).join(" · "), ip: info.ip, kind, pos: [3, 0, 7], ports },
+    { id: "gw", name: routerNombre, sub: info.gateway, ip: info.gateway, kind: "router", vendor: rt?.fabricante || "", pos: [-9, 0, -1], ports: [] },
+    { id: "inet", name: "Internet", sub: "", ip: "", kind: "cloud", pos: [1, 0, -13], ports: [] },
+  ];
+  // Equipos de la red local alrededor del router; el router recibe sus propios puertos abiertos
+  const lan = (lanInfo?.equipos || []).filter(e => e.ip !== info.ip);
+  const delRouter = lan.find(e => e.esRouter);
+  if (delRouter) devs[1].ports = delRouter.puertos.map(p => puertoRemoto(p, devs[1].name));
+  const locales = lan.filter(e => !e.esRouter);
+  locales.forEach((e, i) => {
+    const anillo = i < 8 ? 0 : 1, k = anillo ? i - 8 : i, total = anillo ? locales.length - 8 : Math.min(8, locales.length);
+    const a = Math.PI * (total === 1 ? 1 : .58 + .84 * k / Math.max(1, total - 1)), r = anillo ? 13 : 8;
+    devs.push(equipoLan(e, [-9 + Math.cos(a) * r, 0, -1 + Math.sin(a) * r]));
+  });
+  const ipsLan = new Set(locales.map(e => e.ip));
+  // Una conexión al propio router se cuenta en el router, no como otro equipo
+  const alRouter = info.remotos.filter(r => r.ip === info.gateway);
+  devs[1].conexiones = alRouter.reduce((a, r) => a + r.conexiones, 0);
+  // Si el destino es un equipo de la red local ya dibujado, sus conexiones se le suman a ese equipo
+  for (const r of info.remotos) { const d = devs.find(x => x.ip === r.ip && x.lan); if (d) d.conexiones = (d.conexiones || 0) + r.conexiones; }
+  const otros = info.remotos.filter(r => r.ip !== info.gateway && !ipsLan.has(r.ip));
+  const pubs = otros.filter(r => !isPrivate(r.ip)), privs = otros.filter(r => isPrivate(r.ip));
+  const nodo = (r, i, pos) => ({ id: "r" + r.ip, name: r.procesos.join(", ") || "?", sub: `${r.ip} · ${plural(r.conexiones, "conexión", "conexiones")}`, ip: r.ip, ipReal: r.ip, kind: "node", pos, ports: [],
+    edge: isPrivate(r.ip) ? VERDE : ACENTO, conexiones: r.conexiones, procesos: r.procesos, puertos: r.puertos, privada: isPrivate(r.ip) });
+  pubs.forEach((r, i) => { const a = Math.PI * (pubs.length === 1 ? 1.5 : 1.04 + .92 * i / (pubs.length - 1)), k = i % 2 ? 1 : .74; devs.push(nodo(r, i, [1 + Math.cos(a) * 16 * k, 0, -13 + Math.sin(a) * 9.5 * k])); });
+  privs.forEach((r, i) => { const a = Math.PI * (privs.length === 1 ? 1 : .7 + .6 * i / (privs.length - 1)); devs.push(nodo(r, i, [-9 + Math.cos(a) * 6.5, 0, -1 + Math.sin(a) * 6.5])); });
+  return devs;
+}
+function realLinks(devs) {
+  const L = [["pc", "gw", ACENTO, 4], ["gw", "inet", ACENTO, 5]];
+  for (const d of devs) if (d.kind === "node") L.push([d.privada ? "gw" : "inet", d.id, d.privada ? VERDE : ACENTO, Math.min(10, 1 + d.conexiones * 2)]);
+    else if (d.lan) L.push(["gw", d.id, VERDE, Math.min(6, 2 + (d.conexiones || 0))]);
+  return L;
+}
+async function cargarEquipo() {
+  if (equipoInfo) return;
+  try {
+    const r = await fetch("/api/equipo", { headers: { "X-Centinela": "1" }, cache: "no-store" });
+    equipoInfo = await r.json();
+    const pc = equipoInfo.pc || {}, rt = equipoInfo.router || {};
+    log("📡", `Equipo: ${esc({ laptop: "laptop", escritorio: "PC de escritorio", servidor: "servidor" }[pc.forma] || "equipo")} ${esc(nombreModelo(pc))}. Router: ${esc([rt.fabricante, rt.modelo].filter(Boolean).join(" ") || "modelo no identificado")} (${esc(rt.ip || "?")}).`);
+  } catch { equipoInfo = { pc: null, router: null }; }
+}
+// Reconstruye la maqueta real conservando lo seleccionado
+function reconstruirReal() {
+  const prev = selected && { id: selected.d.id, port: selected.p?.port };
+  devices = realDevices(realInfo); construir(devices, realLinks(devices), [], null);
+  selected = null;
+  if (prev) { const d = devices.find(x => x.id === prev.id); if (d) { const p = prev.port != null ? d.ports.find(x => x.port === prev.port) : null; selected = { d, p: p || null }; if (p) escena.seleccionar(p); } }
+}
+async function escanearRed(nuevo = false) {
+  if (escaneando || source !== "real") return;
+  escaneando = true; renderPanel();
+  document.getElementById("btnBuscar").disabled = true;
+  log("📡", "Buscando equipos en tu red local…");
+  try {
+    // El escaneo corre en otro hilo del servidor; un resultado de menos de 3 minutos se reutiliza
+    let t = await UI.pedirTarea("red");
+    const reciente = t.datos && t.hora && Date.now() - new Date(t.hora) < 180000;
+    if (nuevo || !reciente) t = await UI.esperarTarea("red", t.estado !== "trabajando");
+    else if (t.estado === "trabajando") t = await UI.esperarTarea("red", false);
+    if (!t.datos) throw new Error(t.mensaje || "sin datos");
+    const datos = t.datos, arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    datos.equipos = arr(datos.equipos).map(e => ({ ...e, puertos: arr(e.puertos).map(Number) }));
+    lanInfo = datos;
+    const otros = datos.equipos.filter(e => !e.esRouter);
+    log("📡", otros.length ? `Red ${esc(datos.red)}: ${plural(otros.length, "equipo", "equipos")} además del router.` : `Red ${esc(datos.red)}: solo respondió el router.`);
+    if (source === "real" && realInfo) { reconstruirReal(); }
+  } catch { log("⚠️", "No se pudo revisar la red local."); }
+  escaneando = false; document.getElementById("btnBuscar").disabled = false;
+  if (source === "real") refreshAll();
+}
+let polling = false;
+async function poll(force = false) {
+  if (source !== "real" || polling) return;
+  polling = true;
+  try {
+    const info = await (await fetch("/api/estado", { cache: "no-store" })).json();
+    const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    info.puertos = arr(info.puertos).map(p => ({ ...p, addrs: arr(p.addrs), remotos: arr(p.remotos) }));
+    info.remotos = arr(info.remotos).map(r => ({ ...r, procesos: arr(r.procesos), puertos: arr(r.puertos) }));
+    serverPort = +info.servidor || 8765;
+    const first = !realInfo;
+    realInfo = info; offline = false;
+    const sig = JSON.stringify([info.puertos.map(p => p.port + ":" + p.bloqueado), info.remotos.map(r => r.ip)]);
+    if (sig !== realSig || force) {
+      const prevSel = selected && { id: selected.d.id, port: selected.p.port };
+      const old = new Set(devices.flatMap(d => d.ports.map(p => p.port)));
+      devices = realDevices(info); construir(devices, realLinks(devices), [], first ? "real" : null);
+      if (!first) for (const p of devices[0].ports) if (!old.has(p.port)) log("🆕", `Nuevo puerto abierto en tu PC: ${p.port} (${esc(p.svc)}).`);
+      if (first) {
+        log("🖥️", `Conectado a ${esc(info.equipo)}: ${info.puertos.length} puertos escuchando y ${info.remotos.length} equipos conectados.`);
+        const bad = devices[0].ports.filter(p => p.status === "fail");
+        if (bad.length) log("🚨", `Fallos encontrados: ${bad.map(p => p.port + " (" + esc(p.svc) + ")").join(", ")}.`);
+      }
+      realSig = sig;
+      selected = null;
+      if (prevSel) { const d = devices.find(x => x.id === prevSel.id); const p = d?.ports.find(x => x.port === prevSel.port); if (p) { selected = { d, p }; escena.seleccionar(p); } }
+    } else {
+      // Mismos puertos: se actualizan datos y colores sin reconstruir la maqueta
+      const fresh = realDevices(info);
+      fresh[0].ports.forEach(np => { const p = devices[0].ports.find(x => x.port === np.port); if (p) { const { mesh, luz } = p; Object.assign(p, np, { mesh, luz, needAdmin: p.needAdmin }); pintar(p); } });
+    }
+    if (first) connHistory.length = 0;
+    pushConnections();
+    sourceTag.innerHTML = `<span class="vivo anim"></span>En vivo: ${esc(info.equipo)}${info.admin ? "" : " · sin permisos de administrador"}`;
+    refreshAll();
+  } catch {
+    offline = true;
+    sourceTag.innerHTML = '<span class="vivo mal"></span>Sin conexión con el servidor de Centinela';
+    renderResumen(); renderAlcance();
+  } finally { polling = false; }
+}
+async function setSource(v) {
+  source = v;
+  document.querySelectorAll("#source button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.getElementById("speedCtrl").hidden = v !== "demo";
+  selected = null; escena.seleccionar(null);
+  if (v === "demo") { loadDemo(); log("🧪", "Mostrando la red de ejemplo."); }
+  else {
+    realInfo = null; realSig = "";
+    document.getElementById("hallazgo").textContent = "Leyendo los puertos y el equipo… la primera lectura tarda unos segundos.";
+    await cargarEquipo(); await poll(true);
+    if (!lanInfo) escanearRed();
+  }
+  document.getElementById("btnBuscar").hidden = v !== "real";
+  syncPressed();
+}
+document.querySelectorAll("#source button").forEach(b => b.onclick = () => { if (!b.disabled && b.dataset.v !== source) setSource(b.dataset.v); });
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
+  mode = b.dataset.m; log("⚙️", `Al vencer un temporizador: ${b.textContent}.`); renderPanel();
+});
+document.querySelectorAll("#speed button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#speed button").forEach(x => x.classList.toggle("on", x === b)); speed = +b.dataset.s;
+});
+
+// ================= Reloj: cuentas regresivas y simulación =================
+let attempts = 214, tick = 0;
+setInterval(() => {
+  tick++;
+  const step = source === "demo" ? speed : 1;
+  for (const d of devices) for (const p of d.ports) {
+    if (p.status !== "timer" || p.timer == null) continue;
+    p.timer = Math.max(0, p.timer - step);
+    if (p.real) realState[p.port].timer = p.timer;
+    if (p.timer === 0) {
+      if (mode === "auto") doClose(d, p, "Tiempo cumplido (cierre automático).");
+      else if (mode === "preguntar" && !p.pending) { p.pending = true; if (p.real) realState[p.port].pending = true; log("❓", `Terminó el tiempo del puerto ${p.port} en ${esc(d.name)}. Esperando confirmación.`); if (current === "red") select(d, p); }
+      else if (mode === "avisar" && !p.warned) { p.warned = true; if (p.real) realState[p.port].warned = true; log("⚠️", `El puerto ${p.port} en ${esc(d.name)} sigue abierto.`); }
+    }
+  }
+  if (source === "demo") {
+    const rdp = devices.find(d => d.id === "db")?.ports.find(p => p.port === 3389);
+    if (rdp && rdp.status !== "closed" && tick % 3 === 0) {
+      attempts += 7 + Math.floor(Math.random() * 9);
+      if (tick % 9 === 0) log("demo", `Red de ejemplo: fuerza bruta en RDP (3389) de Base de datos, ${attempts} intentos desde 185.220.101.4.`);
+    }
+    if (tick % 23 === 0) log("demo", `Red de ejemplo: escaneo de puertos contra el firewall desde 45.155.205.${10 + Math.floor(Math.random() * 80)}.`);
+    if (tick % 2 === 0) pushConnections();
+  } else if (tick % 5 === 0) poll();
+  if (apiOk && tick % 10 === 3 && current !== "motor") actualizarMotor();
+  if (current === "red") {
+    renderResumen();
+    const tm = document.getElementById("tm");
+    if (tm && selected && selected.p.status === "timer") tm.textContent = fmt(selected.p.timer);
+    else if (!selected) panel.querySelectorAll(".lt").forEach(el => { const p = listItems[el.dataset.i]?.p; if (p && p.status === "timer") el.textContent = fmt(p.timer); });
+    if (tablaVista === "puertos" && devices.some(d => d.ports.some(p => p.status === "timer"))) renderTabla();
+  }
+}, 1000);
+
+// Incidentes abiertos del motor para el contador del menú
+let firmaMotor = "";
+async function actualizarMotor() {
+  try {
+    const v = await (await fetch("/api/motor", { cache: "no-store" })).json();
+    const abiertos = (Array.isArray(v.incidentes) ? v.incidentes : []).filter(i => i.estado === "abierto" || i.estado === "revisado");
+    const firma = abiertos.map(i => i.id + i.gravedad).join();
+    if (firma === firmaMotor) return;
+    firmaMotor = firma;
+    modules.motor.findings = abiertos.map(i => ({ sev: i.gravedad, t: i.titulo }));
+    renderNav();
+  } catch { }
+}
+
+// Los selectores anuncian cuál está activo (lectores de pantalla)
+function syncPressed(root = document) {
+  root.querySelectorAll(".sel button, .seg button, .ftabs button, .tabs button").forEach(b => b.setAttribute("aria-pressed", b.classList.contains("on")));
+}
+document.addEventListener("click", e => { if (e.target.closest(".sel, .seg, .ftabs, .tabs")) queueMicrotask(() => syncPressed()); });
+
+// ================= Inicio =================
+document.getElementById("btnSala").onclick = async () => (await import("./modulos/sala.js")).abrirSala();
+// Avisos del servidor (por ejemplo, una acción que solo puede hacer un administrador de Centinela)
+window.addEventListener("centinela:aviso", e => log("🛑", esc(e.detail || "")));
+// Se puede abrir directo en una pantalla con #nombre (el icono de Centinela abre #ajustes para cerrarlo)
+const pedida = decodeURIComponent(location.hash.slice(1));
+loadDemo(); show(pedida === "red" || modules[pedida] ? pedida : "inicio"); syncPressed();
+log("🛡️", "Centinela iniciado.");
+fetch("/api/ping", { cache: "no-store" }).then(r => { if (!r.ok) throw 0; apiOk = true; renderAlcance(); actualizarMotor(); log("🔌", "Servidor local detectado: cambia a «Mi PC» para ver tus puertos reales.");
+    // Con ?fuente=real (lo usan Centinela.exe e iniciar-admin.cmd) se abre directamente con los datos de este PC
+    if (new URLSearchParams(location.search).get("fuente") === "real") setSource("real"); })
+  .catch(() => { const b = document.getElementById("btnReal"); b.disabled = true; b.title = "Abre Centinela.exe para leer tu PC"; renderAlcance(); });
+</script>
+</body>
+</html>

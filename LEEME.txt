@@ -1,0 +1,64 @@
+CENTINELA - Plataforma de ciberseguridad (prototipo)
+====================================================
+
+Requisitos: Windows 10/11 e Internet (para cargar el 3D y las letras).
+No hay que instalar nada. No usa APIs de pago ni cuentas.
+
+COMO ABRIRLO
+1. Descomprime la carpeta.
+2. Clic derecho en "servidor.ps1" > "Ejecutar con PowerShell".
+   (Si Windows lo bloquea, abre PowerShell en esta carpeta y escribe:
+    powershell -ExecutionPolicy Bypass -File servidor.ps1)
+3. Abre en Chrome o Edge: http://localhost:8765
+   La ventana de PowerShell debe quedar abierta: ahi corre el motor.
+
+   Para bloquear IPs y puertos en el firewall y leer el registro de Seguridad,
+   usa "iniciar-admin.cmd" (pide permisos de administrador).
+
+QUE TRAE
+Monitoreo
+- Motor de deteccion: vigila en segundo plano los puertos, los eventos de Windows,
+  los programas que arrancan solos, el antivirus, el firewall, las memorias USB,
+  el router, el DNS, el Wi-Fi, los administradores y los equipos de la red (30 reglas).
+  Une las senales relacionadas en incidentes y avisa con una notificacion de Windows.
+- Motor de respuesta: cada incidente trae sus respuestas (bloquear IP o puerto,
+  cuarentena, cerrar el programa, quitarlo del inicio, desactivar la tarea, aislar
+  el equipo...).
+    Manual: Centinela propone y tu decides con un boton.
+    Automatico: Centinela actua solo ante incidentes criticos (o criticos y altos)
+    y te avisa. Aislar el equipo solo si lo permites.
+  Casi todo se puede deshacer desde la pestana Respuestas. Nunca toca el router,
+  este mismo equipo ni los procesos vitales de Windows.
+- Red 3D: maqueta de tu red con tu PC, tu router (marca y modelo) y los demas equipos.
+- Equipos y Wi-Fi: inventario de los equipos de la red (ponles nombre y marca los que
+  conoces), redes Wi-Fi cercanas, redes con el mismo nombre y distinta seguridad
+  (posible red falsa) y redes abiertas guardadas en el PC.
+- Logs y ataques, Forense.
+Este equipo
+- Chequeo de Windows: puntaje de 0 a 100 con 25 revisiones (antivirus, firewall,
+  cifrado, Secure Boot, TPM, cuentas, parches, SMBv1, copias de seguridad) y programas
+  desactualizados (con winget, solo lectura).
+- Procesos y conexiones: que corre, si esta firmado, con quien se conecta y que es
+  sospechoso. Permite cerrar un programa (pide confirmacion).
+- Privacidad: que apps usaron la camara, el microfono y la ubicacion, extensiones del
+  navegador con sus permisos y ajustes de privacidad de Windows.
+Empresa
+- Cada PC deja un resumen en una carpeta compartida (de red, OneDrive o SharePoint):
+  escribela en la pantalla Empresa de cada PC y activa "Publicar". Desde cualquiera
+  ves el estado de todos. Tambien muestra la tendencia de 30 dias de este equipo.
+- Modo sala: boton en la barra lateral. Pantalla completa para un monitor en la pared;
+  rota cada 12 segundos. Flechas para cambiar, espacio para pausar, Esc para salir.
+Analisis
+- Archivos (16 firmas), Correos (.eml o codigo fuente: SPF/DKIM/DMARC, remitente falso,
+  enlaces enganosos y adjuntos), URLs y QR, Apps Android (APK), Contenedores.
+Practica
+- Identidad (contrasenas, OTP, passkeys y generador de contrasenas), Laboratorio.
+
+DONDE SE GUARDA
+%LOCALAPPDATA%\Centinela  (incidentes, respuestas, cuarentena, inventario, historial,
+configuracion de empresa). Las reglas estan en motor\reglas.json y las respuestas de
+cada regla en motor\respuestas.json.
+
+Todo corre en tu equipo: no se envian datos a ningun servidor externo
+(solo la revision de redirecciones de un enlace visita ese enlace, y la carpeta
+compartida de Empresa si la configuras).

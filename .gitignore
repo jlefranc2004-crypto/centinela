@@ -1,0 +1,6 @@
+# Programas compilados (se generan con lanzador\compilar.ps1)
+*.exe
+# Archivos del sistema y temporales
+Thumbs.db
+desktop.ini
+*.tmp

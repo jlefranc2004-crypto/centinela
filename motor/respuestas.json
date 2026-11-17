@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "ayuda": "Qué puede hacer Centinela ante cada regla. 'accion' es la respuesta; 'objetivo' usa los datos del incidente entre llaves ({ip}, {puerto}, {pid}, {nombre}, {ruta}); 'auto' indica si puede ejecutarse sola en modo Automático; 'si' limita la acción a incidentes cuyos datos cumplan esos valores. Acciones: bloquearIP, bloquearPuerto, cerrarProceso, desactivarInicio, desactivarTarea, cuarentena, detenerServicio, reactivarDefensas, desconectarWifi, aislarEquipo, quitarAdmin.",
+  "playbooks": {
+    "CEN-001": [{ "accion": "bloquearIP", "objetivo": "{ip}", "auto": true }],
+    "CEN-002": [{ "accion": "bloquearIP", "objetivo": "{ip}", "auto": true }, { "accion": "aislarEquipo", "auto": true }],
+    "CEN-006": [{ "accion": "detenerServicio", "objetivo": "{nombre}", "auto": true }],
+    "CEN-008": [{ "accion": "aislarEquipo", "auto": false }],
+    "CEN-010": [{ "accion": "bloquearPuerto", "objetivo": "{puerto}", "auto": false }, { "accion": "cerrarProceso", "objetivo": "{pid}", "auto": false }],
+    "CEN-011": [{ "accion": "bloquearPuerto", "objetivo": "{puerto}", "auto": true }],
+    "CEN-020": [{ "accion": "bloquearIP", "objetivo": "{ip}", "auto": false }],
+    "CEN-030": [{ "accion": "desactivarInicio", "objetivo": "{nombre}", "auto": true }],
+    "CEN-031": [{ "accion": "desactivarTarea", "objetivo": "{nombre}", "auto": true }],
+    "CEN-032": [
+      { "accion": "desactivarInicio", "objetivo": "{nombre}", "auto": true, "si": { "origen": "inicio" } },
+      { "accion": "desactivarTarea", "objetivo": "{nombre}", "auto": true, "si": { "origen": "tarea" } }
+    ],
+    "CEN-033": [{ "accion": "cuarentena", "objetivo": "{ruta}", "auto": true }],
+    "CEN-040": [{ "accion": "reactivarDefensas", "auto": true }],
+    "CEN-041": [{ "accion": "reactivarDefensas", "auto": true }],
+    "CEN-044": [{ "accion": "desconectarWifi", "auto": true }],
+    "CEN-046": [{ "accion": "desconectarWifi", "auto": false }],
+    "CEN-047": [{ "accion": "quitarAdmin", "objetivo": "{nombre}", "auto": false }],
+    "CEN-100": [{ "accion": "aislarEquipo", "auto": true }],
+    "CEN-101": [{ "accion": "aislarEquipo", "auto": true }],
+    "CEN-102": [{ "accion": "aislarEquipo", "auto": true }],
+    "CEN-103": [{ "accion": "aislarEquipo", "auto": true }]
+  }
+}
