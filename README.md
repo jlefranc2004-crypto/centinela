@@ -9,7 +9,7 @@ Todo funciona dentro de tu propio equipo:
 - **No usa APIs de pago ni cuentas en servicios externos.**
 - **No manda tus datos a ningún servidor.**
 
-> **Centinela todavía no está terminado.** El desarrollo está dividido en 6 fases: la Fase 1 está hecha y **vamos por la Fase 2**. Después seguiremos con las demás. Más abajo, en [Plan de trabajo](#plan-de-trabajo-las-6-fases), se explica cada fase.
+> **Centinela todavía no está terminado.** El desarrollo está dividido en 6 fases: la Fase 1 está hecha y **vamos por la Fase 2**. Después seguiremos con las demás. Más abajo, en [Plan de trabajo](#plan-de-trabajo-las-6-fases), se explica cada fase. También faltan más opciones, muchas herramientas nuevas (la meta es unas 100), un diseño nuevo y rehacer el mapa 3D en su propia pantalla.
 
 ---
 
@@ -291,6 +291,17 @@ Lo necesario para venderlo a varias empresas.
 - **Agente para Linux:** revisa servidores Linux y manda su resumen a la consola central.
 - **Instalador firmado**, para que Windows no lo bloquee en las computadoras de los clientes.
 - **Motor nuevo sin PowerShell**, que funcione como **servicio de Windows** (para que un empleado no pueda cerrarlo) y también en Linux.
+
+### Además de las fases: mejoras ya planeadas
+- **Muchas más herramientas.** La meta es llegar a unas **100 herramientas**. A las que ya existen se irán sumando nuevas opciones en cada versión.
+- **Más opciones en las herramientas actuales:** más ajustes, más revisiones y más detalle en cada resultado.
+- **Diseño nuevo.** Se va a cambiar el diseño de toda la interfaz para que sea más clara, más ordenada y más fácil de usar, también en pantallas pequeñas.
+- **Mapa 3D de la red rehecho.** Hoy tiene varias fallas:
+  - es pequeño;
+  - se ve mal en algunas computadoras;
+  - muestra demasiado al propio PC y poco el resto de la red.
+
+  Va a tener su **propia pantalla dedicada**, en grande, para ver y recorrer la red con comodidad.
 
 ---
 
