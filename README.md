@@ -305,6 +305,156 @@ Lo necesario para venderlo a varias empresas.
 
 ---
 
+## Centinela para Linux
+
+Hoy Centinela funciona en Windows. **Falta la parte de Linux.** Está planeada en dos pasos.
+
+**1. Agente para servidores Linux (Fase 6)**
+
+Es un script liviano que se instala en servidores Linux (Ubuntu, Debian, Red Hat, Rocky, Alma…). Cada 10 minutos revisa el servidor y deja su resumen en la carpeta de la **consola central**, junto a los PC con Windows. Lo que revisa:
+- **SSH:** si deja entrar como root o con contraseña, y los intentos de fuerza bruta en `auth.log` / `journalctl`.
+- **Usuarios:** cuentas con permisos de root, cuentas sin contraseña y usuarios nuevos.
+- **Actualizaciones de seguridad** pendientes (`apt`, `dnf`, `yum`) y si hace falta reiniciar.
+- **Firewall:** si `ufw`, `firewalld` o `nftables` están encendidos.
+- **Puertos abiertos** a la red: bases de datos, Telnet, FTP, paneles web…
+- Tareas programadas (**cron**), servicios nuevos y programas con permisos especiales (**SUID**).
+- **Docker:** contenedores con privilegios o puertos expuestos.
+- Espacio en disco, hora sincronizada y si están `auditd` y `fail2ban`.
+
+**2. Centinela completo para Linux (más adelante)**
+
+El motor nuevo sin PowerShell también va a funcionar en Linux como servicio (`systemd`), con su propia interfaz web, para vigilar servidores y equipos Linux igual que hoy vigila Windows.
+
+---
+
+## Las 100 herramientas
+
+Esta es la lista completa de lo que tendrá Centinela. Algunas ya existen, otras están hechas por dentro y les falta la pantalla, y las demás están planeadas.
+
+✅ ya existe · 🔨 en desarrollo · ⏳ planeada
+
+**Monitoreo y detección**
+1. ✅ Inicio: estado general del equipo
+2. ✅ Motor de detección en segundo plano
+3. ✅ Motor de respuesta (manual y automática)
+4. ✅ Red 3D (se va a rehacer en su propia pantalla)
+5. ✅ Inventario de equipos de la red
+6. ✅ Redes Wi-Fi cercanas y redes falsas
+7. ✅ Logs y ataques de Windows
+8. ✅ Forense de los últimos días
+9. ✅ Modo sala para un monitor en la pared
+10. ✅ Registro de cierres de Centinela
+11. 🔨 Sirena para incidentes críticos
+12. 🔨 Reglas nuevas: acceso remoto, certificados, minería, proxy, hosts, antivirus
+13. ⏳ Vigilancia de cambios en archivos importantes
+14. ⏳ Vigilancia del registro de Windows (claves de arranque)
+15. ⏳ Detección de equipos nuevos con aviso inmediato
+16. ⏳ Detección de cambios en el router (DNS, puertos, firmware)
+
+**Este equipo**
+17. ✅ Chequeo de Windows (25 revisiones)
+18. ✅ Programas desactualizados
+19. ✅ Procesos y conexiones
+20. ✅ Privacidad: cámara, micrófono, ubicación y extensiones
+21. 🔨 Políticas de la empresa y cumplimiento
+22. ⏳ Endurecimiento de Windows con un clic (y deshacer)
+23. ⏳ Revisión de BitLocker y recuperación de la clave
+24. ⏳ Revisión de cuentas y contraseñas locales
+25. ⏳ Revisión de los programas que arrancan solos
+26. ⏳ Revisión de controladores (drivers) vulnerables
+27. ⏳ Limpieza de datos de navegación y rastros
+
+**Protección**
+28. 🔨 Firewall de Centinela
+29. 🔨 Escáner de puertos
+30. 🔨 Escáner de vulnerabilidades de la red
+31. ✅ Escáner de bases de datos
+32. 🔨 Trampa de ransomware
+33. 🔨 Copias de seguridad versionadas
+34. 🔨 Escáner de malware de carpetas
+35. ⏳ Control de memorias USB (permitir solo las conocidas)
+36. ⏳ Lista de programas permitidos
+37. ⏳ Bloqueo de sitios peligrosos por DNS
+38. ⏳ Cuarentena con restauración
+39. ⏳ Protección del navegador (extensiones y descargas)
+40. ⏳ Revisión del router y sus contraseñas de fábrica
+
+**Investigación**
+41. 🔨 Búsqueda de amenazas
+42. 🔨 Línea de tiempo de incidentes
+43. 🔨 Tráfico en vivo
+44. 🔨 Lector de capturas de Wireshark
+45. 🔨 Analizador de logs
+46. ⏳ Captura de tráfico desde Centinela
+47. ⏳ Mapa de conexiones por país
+48. ⏳ Reputación de IP y dominios (listas públicas gratuitas)
+49. ⏳ Análisis de memoria de un proceso sospechoso
+50. ⏳ Informe forense del equipo
+
+**Respuesta y gestión**
+51. 🔨 Casos con responsable
+52. 🔨 Editor de reglas
+53. ⏳ Simulador de phishing
+54. ⏳ Plantillas de respuesta a incidentes paso a paso
+55. ⏳ Avisos por correo o por chat de la empresa
+56. ⏳ Inventario de software de toda la empresa
+57. ⏳ Gestión de parches de toda la empresa
+58. ⏳ Calendario de revisiones y tareas de seguridad
+59. ⏳ Registro de auditoría de quién hizo qué en Centinela
+60. ⏳ Roles por área (soporte, gerencia, auditoría)
+
+**Datos y nube**
+61. ✅ Análisis de respaldos de bases de datos
+62. ✅ Revisión de configuración de nube
+63. ✅ Registros de nube (CloudTrail, Entra ID, Microsoft 365)
+64. ✅ Nube en la sombra
+65. ⏳ Búsqueda de datos personales en carpetas
+66. ⏳ Búsqueda de contraseñas guardadas en archivos
+67. ⏳ Revisión de carpetas compartidas y sus permisos
+68. ⏳ Revisión de OneDrive y SharePoint compartidos
+
+**Análisis**
+69. ✅ Análisis de archivos
+70. ✅ Análisis de correos
+71. ✅ URLs y códigos QR
+72. ✅ Apps Android (APK)
+73. ✅ Contenedores (Docker)
+74. ⏳ Análisis de documentos PDF
+75. ⏳ Análisis de macros de Office
+76. ⏳ Análisis de scripts (PowerShell, JavaScript, VBS)
+77. ⏳ Análisis de imágenes de disco (ISO)
+78. ⏳ Análisis de extensiones del navegador
+
+**Herramientas**
+79. 🔨 Decodificador
+80. 🔨 Verificador de descargas
+81. ⏳ Eliminar metadatos de fotos y documentos
+82. 🔨 Cifrar archivos con contraseña
+83. 🔨 Borrado seguro
+84. 🔨 Bóveda de contraseñas
+85. 🔨 Auditoría de sitio web y dominio
+86. ⏳ Generador de códigos QR seguros
+87. ⏳ Comparador de archivos (huellas)
+88. ⏳ Revisión de certificados SSL
+89. ⏳ Calculadora de redes y subredes
+
+**Empresa y varias empresas**
+90. ✅ Panel de la empresa (carpeta compartida)
+91. 🔨 Consola central de varias empresas
+92. ⏳ Agente para Linux
+93. ⏳ Informes mensuales para el cliente
+94. ⏳ Mapa de riesgo de cada empresa
+95. ⏳ Instalador firmado
+96. ⏳ Centinela como servicio de Windows
+
+**Práctica y aprendizaje**
+97. ✅ Identidad: contraseñas, OTP y passkeys
+98. ✅ Laboratorio con tienda vulnerable
+99. ⏳ Retos de seguridad por niveles
+100. ⏳ Curso corto de seguridad para empleados
+
+---
+
 ## Estructura de la carpeta
 
 ```
