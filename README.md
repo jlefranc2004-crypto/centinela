@@ -9,7 +9,7 @@ Todo funciona dentro de tu propio equipo:
 - **No usa APIs de pago ni cuentas en servicios externos.**
 - **No manda tus datos a ningún servidor.**
 
-> Estado actual: **prototipo en desarrollo**. Abajo se explica qué ya funciona y qué falta.
+> **Centinela todavía no está terminado.** El desarrollo está dividido en 6 fases: la Fase 1 está hecha y **vamos por la Fase 2**. Después seguiremos con las demás. Más abajo, en [Plan de trabajo](#plan-de-trabajo-las-6-fases), se explica cada fase.
 
 ---
 
@@ -229,12 +229,68 @@ Centinela **no usa contraseñas para entrar** a ningún equipo. Solo mira qué r
 
 ---
 
-## Qué falta
+## Plan de trabajo: las 6 fases
 
-- Terminar las pantallas de las herramientas nuevas, el **simulador de phishing** (entrenamiento con correos de ejemplo) y la **sirena** de alarma en pantalla.
-- **Agente para Linux:** un script que revise servidores Linux y mande su resumen a la consola central.
-- **Instalador** y **firma digital** del programa, para que Windows no lo bloquee en otras empresas.
-- A futuro: un motor como **servicio de Windows**, para que un usuario normal no pueda cerrarlo, y una versión del motor sin PowerShell.
+**El proyecto no está terminado.** Nos quedamos en la **Fase 2** y seguiremos con las demás.
+
+| Fase | Qué es | Estado |
+|---|---|---|
+| 1. La base | Que sea un programa de verdad, con su propia seguridad | ✅ Hecha (falta la firma digital de `Centinela.exe`) |
+| 2. Protección | Firewall, escáneres, ransomware y malware | 🔨 **En curso**: funciona por dentro, faltan sus pantallas |
+| 3. Investigación | Buscar amenazas y entender qué pasó | ⏳ Pendiente (la parte interna ya está adelantada) |
+| 4. Respuesta y gestión | Más reglas, casos, políticas, alarmas y entrenamiento | ⏳ Pendiente (la parte interna ya está adelantada) |
+| 5. Herramientas | Utilidades para proteger datos y revisar sitios web | ⏳ Pendiente (la parte interna ya está adelantada) |
+| 6. Producto para vender | Varias empresas, Linux, instalador y motor nuevo | ⏳ Pendiente |
+
+### Fase 1 — La base ✅
+Convertir Centinela en un programa de verdad y protegerlo a él mismo.
+- **Centinela.exe:** programa con icono, sin ventana de PowerShell, con icono junto al reloj y que puede arrancar con Windows. El código está listo; falta firmarlo para que Windows lo deje abrir.
+- **Seguridad propia:**
+  - usuarios con contraseña y dos roles (administrador y solo ver);
+  - sesiones con clave secreta;
+  - bloqueo tras varios intentos fallidos;
+  - solo un administrador puede cerrarlo;
+  - si alguien lo cierra a la fuerza, queda registrado y el motor avisa.
+- **Pantalla de Inicio** con el estado general del equipo y lo que hay que hacer primero.
+- **Menos falsas alarmas:** el motor distingue cuándo se apagó el equipo y cuándo cerraron Centinela a propósito.
+
+### Fase 2 — Protección 🔨 (aquí vamos)
+Herramientas para cerrar puertas y detener ataques antes de que hagan daño.
+- **Firewall de Centinela:** ver y bloquear programas, IP y puertos.
+- **Escáner de puertos y de vulnerabilidades de la red**, además del escáner de **bases de datos** que ya existe.
+- **Trampa de ransomware y copias versionadas** que se frenan solas si detectan cifrado.
+- **Escáner de malware** de carpetas, apoyado en Microsoft Defender.
+
+### Fase 3 — Investigación
+Para entender qué pasó cuando algo sale mal.
+- **Búsqueda de amenazas** en los registros de Windows y **línea de tiempo** de incidentes.
+- **Analizador de tráfico** en vivo y **lector de capturas de Wireshark**.
+- **Analizador de logs** de servidores web, Linux y el Firewall de Windows.
+
+### Fase 4 — Respuesta y gestión
+Para trabajar en equipo y reaccionar rápido.
+- **Reglas nuevas** del motor: acceso remoto, certificados falsos, minería, proxy, archivo hosts y exclusiones del antivirus.
+- **Casos con responsable**, plazo y notas.
+- **Políticas de la empresa** y porcentaje de cumplimiento de cada PC.
+- **Sirena:** alarma visible y sonora en pantalla para los incidentes críticos.
+- **Editor de reglas** para crear reglas propias sin programar.
+- **Simulador de phishing:** entrenamiento para que los empleados aprendan a reconocer correos falsos.
+
+### Fase 5 — Herramientas
+Utilidades del día a día para proteger información.
+- **Decodificador** (Base64, URL, JWT, comandos de PowerShell escondidos…).
+- **Verificador de descargas:** firma digital, huella y origen del archivo.
+- **Eliminar metadatos** de fotos y documentos antes de compartirlos.
+- **Cifrar archivos con contraseña** y **borrado seguro**.
+- **Bóveda de contraseñas.**
+- **Auditoría de sitios web y dominios.**
+
+### Fase 6 — Producto para vender
+Lo necesario para venderlo a varias empresas.
+- **Consola central** para ver muchas empresas desde un solo lugar.
+- **Agente para Linux:** revisa servidores Linux y manda su resumen a la consola central.
+- **Instalador firmado**, para que Windows no lo bloquee en las computadoras de los clientes.
+- **Motor nuevo sin PowerShell**, que funcione como **servicio de Windows** (para que un empleado no pueda cerrarlo) y también en Linux.
 
 ---
 
